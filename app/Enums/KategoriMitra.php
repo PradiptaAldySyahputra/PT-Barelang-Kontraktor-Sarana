@@ -9,7 +9,7 @@ namespace App\Enums;
  *
  * | Kategori | Arti |
  * |---|---|
- * | `mitra`  | Pemberi kerja / pihak luar: **PT PLN Batam**, pelanggan, vendor |
+ * | `mitra`  | Pemberi kerja / pihak luar yang membayar kita (termasuk PT PLN Batam) |
  * | `subkon` | Penerima pekerjaan dari kita (kita bayar mereka) |
  *
  * ⚠️ PERUBAHAN dari versi sebelumnya (4 kategori: pln/pelanggan/vendor/subkon):
@@ -37,7 +37,7 @@ enum KategoriMitra: string
     public function keterangan(): string
     {
         return match ($this) {
-            self::Mitra => 'Pemberi kerja / pihak luar - termasuk PT PLN Batam & pelanggan',
+            self::Mitra => 'Pemberi kerja / pihak luar yang membayar kita',
             self::Subkon => 'Penerima pekerjaan dari kita - kita bayar mereka',
         };
     }

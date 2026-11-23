@@ -102,7 +102,7 @@
                 <div>
                     <h2 class="text-theme-sm font-semibold text-gray-900 dark:text-white">Daftar Berkas Bukti & Kuitansi</h2>
                     <p class="text-theme-xs text-gray-500 dark:text-gray-400">
-                        Menampilkan {{ $arsip->count() }} dari total {{ $semuaArsip->count() }} berkas nota
+                        Menampilkan {{ $grupArsip->count() }} dari total {{ $grupSemua->count() }} nota
                     </p>
                 </div>
                 <span class="rounded-full bg-brand-50 px-3 py-1 text-theme-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
@@ -116,6 +116,12 @@
                 </div>
             @else
                 @php $qArsip = request()->except(['jenis', 'periode']); @endphp
+                @php
+                    // Satu baris per TRANSAKSI (model_id), bukan per berkas — mencegah
+                    // nota dengan banyak bukti tampil ganda di daftar arsip.
+                    $grupArsip = $arsip->groupBy(fn ($b) => $b['model_id'] ?? ('u'.uniqid()));
+                    $grupSemua = $semuaArsip->groupBy(fn ($b) => $b['model_id'] ?? ('u'.uniqid()));
+                @endphp
                 {{-- Pemisah jenis arsip (pola tab segmented monitoring SPK) --}}
                 <div class="my-4 mx-5 inline-flex items-center gap-1 rounded-xl bg-gray-100 p-1 shadow-theme-xs dark:bg-gray-800/80">
                     <a href="{{ route('panel.receipts', $qArsip) }}"
@@ -145,7 +151,8 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                            @foreach ($arsip as $baris)
+                            @foreach ($grupArsip as $kelompok)
+                                @php $baris = $kelompok->first(); @endphp
                                 <tr class="hover:bg-gray-50/60 dark:hover:bg-white/[0.02] transition-colors">
                                     <td class="px-4 py-3 whitespace-nowrap text-theme-sm text-gray-700 dark:text-gray-300">
                                         {{ $baris['tanggal']?->format('d/m/Y') ?? '—' }}
@@ -179,75 +186,83 @@
                                         @endif
                                     </td>
                                     <td class="px-4 py-3">
-                                        @if ($baris['ada'])
-                                            <div class="flex items-center gap-2">
-                                                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-                                                    @if ($baris['gambar'])
-                                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                        </svg>
-                                                    @else
-                                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                                        </svg>
-                                                    @endif
-                                                </span>
-                                                <span class="min-w-0 truncate text-theme-xs font-medium text-gray-700 dark:text-gray-300" title="{{ $baris['nama'] }}">
-                                                    {{ $baris['nama'] }}
-                                                </span>
-                                            </div>
-                                        @else
-                                            <div class="flex items-center gap-1.5">
-                                                <span class="text-theme-sm text-gray-700 dark:text-gray-300">{{ $baris['nama'] }}</span>
-                                                <span class="text-theme-xs rounded px-1 font-medium bg-error-50 text-error-700 dark:bg-error-500/10 dark:text-error-400" title="Berkas fisik belum diunggah atau sudah dipindahkan">
-                                                    (belum ada file)
-                                                </span>
-                                            </div>
-                                        @endif
+                                        <div class="space-y-1.5">
+                                            @foreach ($kelompok as $b)
+                                                @if ($b['ada'])
+                                                    <div class="flex items-center gap-2">
+                                                        <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                                                            @if ($b['gambar'])
+                                                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                                </svg>
+                                                            @else
+                                                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                                                </svg>
+                                                            @endif
+                                                        </span>
+                                                        <span class="min-w-0 truncate text-theme-xs font-medium text-gray-700 dark:text-gray-300" title="{{ $b['nama'] }}">
+                                                            {{ $b['nama'] }}
+                                                        </span>
+                                                    </div>
+                                                @else
+                                                    <div class="flex items-center gap-1.5">
+                                                        <span class="text-theme-sm text-gray-700 dark:text-gray-300">{{ $b['nama'] }}</span>
+                                                        <span class="text-theme-xs rounded px-1 font-medium bg-error-50 text-error-700 dark:bg-error-500/10 dark:text-error-400" title="Berkas fisik belum diunggah atau sudah dipindahkan">
+                                                            (belum ada file)
+                                                        </span>
+                                                    </div>
+                                                @endif
+                                            @endforeach
+                                        </div>
                                     </td>
                                     <td class="px-4 py-3 text-right whitespace-nowrap">
-                                        <div class="inline-flex items-center justify-end gap-1.5">
-                                            @if ($baris['ada'])
-                                                <button type="button" @click="bukaPratinjau(@js($baris['url']), @js($baris['nama']), {{ $baris['gambar'] ? 'true' : 'false' }}, @js($baris['jenis']), @js($baris['model_id'] ?? ''), @js($baris['path'] ?? ''))"
-                                                    class="inline-flex h-8 items-center gap-1 rounded-lg border border-gray-300 bg-white px-2.5 text-theme-xs font-semibold text-gray-700 shadow-theme-xs transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
-                                                    title="Pratinjau in-app">
-                                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                                    </svg>
-                                                    Lihat
-                                                </button>
-                                                <a href="{{ $baris['url'] }}" download="{{ $baris['nama'] }}"
-                                                    class="inline-flex h-8 items-center gap-1 rounded-lg border border-brand-300 bg-brand-50 px-2.5 text-theme-xs font-semibold text-brand-700 shadow-theme-xs transition hover:bg-brand-100 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-400 dark:hover:bg-brand-500/20">
-                                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                                    </svg>
-                                                    Unduh
-                                                </a>
-                                            @endif
+                                        <div class="inline-flex flex-col items-end gap-1.5">
+                                            @foreach ($kelompok as $b)
+                                                <div class="inline-flex items-center justify-end gap-1.5">
+                                                    @if ($b['ada'])
+                                                        <button type="button" @click="bukaPratinjau(@js($b['url']), @js($b['nama']), {{ $b['gambar'] ? 'true' : 'false' }}, @js($b['jenis']), @js($b['model_id'] ?? ''), @js($b['path'] ?? ''))"
+                                                            class="inline-flex h-8 items-center gap-1 rounded-lg border border-gray-300 bg-white px-2.5 text-theme-xs font-semibold text-gray-700 shadow-theme-xs transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+                                                            title="Pratinjau in-app">
+                                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                            </svg>
+                                                            Lihat
+                                                        </button>
+                                                        <a href="{{ $b['url'] }}" download="{{ $b['nama'] }}"
+                                                            class="inline-flex h-8 items-center gap-1 rounded-lg border border-brand-300 bg-brand-50 px-2.5 text-theme-xs font-semibold text-brand-700 shadow-theme-xs transition hover:bg-brand-100 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-400 dark:hover:bg-brand-500/20">
+                                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                                            </svg>
+                                                            Unduh
+                                                        </a>
+                                                    @endif
+                                                    @if ($b['ada'] && filled($b['model_id'] ?? null) && filled($b['path'] ?? null))
+                                                        <form method="POST" action="{{ route('panel.receipts.hapus-berkas') }}" class="inline"
+                                                            onsubmit="return confirm('Hapus berkas nota ini? File asli akan dihapus dari penyimpanan.')">
+                                                            @csrf
+                                                            <input type="hidden" name="jenis" value="{{ $b['jenis'] }}">
+                                                            <input type="hidden" name="id" value="{{ $b['model_id'] }}">
+                                                            <input type="hidden" name="path" value="{{ $b['path'] }}">
+                                                            <button type="submit"
+                                                                class="inline-flex h-8 items-center gap-1 rounded-lg border border-error-300 bg-white px-2.5 text-theme-xs font-semibold text-error-700 shadow-theme-xs transition hover:bg-error-50 dark:border-error-500/30 dark:bg-gray-800 dark:text-error-400 dark:hover:bg-error-500/10"
+                                                                title="Hapus berkas nota">
+                                                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                                </svg>
+                                                                Hapus
+                                                            </button>
+                                                        </form>
+                                                    @endif
+                                                </div>
+                                            @endforeach
                                             @if ($baris['edit_url'])
                                                 <a href="{{ $baris['edit_url'] }}"
                                                     class="inline-flex h-8 items-center gap-1 rounded-lg border border-gray-300 bg-white px-2.5 text-theme-xs font-semibold text-gray-700 shadow-theme-xs transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
                                                     title="Buka & ubah transaksi asal">
                                                     Ubah
                                                 </a>
-                                            @endif
-                                            @if ($baris['ada'] && filled($baris['model_id'] ?? null) && filled($baris['path'] ?? null))
-                                                <form method="POST" action="{{ route('panel.receipts.hapus-berkas') }}" class="inline"
-                                                    onsubmit="return confirm('Hapus berkas nota ini? File asli akan dihapus dari penyimpanan.')">
-                                                    @csrf
-                                                    <input type="hidden" name="jenis" value="{{ $baris['jenis'] }}">
-                                                    <input type="hidden" name="id" value="{{ $baris['model_id'] }}">
-                                                    <input type="hidden" name="path" value="{{ $baris['path'] }}">
-                                                    <button type="submit"
-                                                        class="inline-flex h-8 items-center gap-1 rounded-lg border border-error-300 bg-white px-2.5 text-theme-xs font-semibold text-error-700 shadow-theme-xs transition hover:bg-error-50 dark:border-error-500/30 dark:bg-gray-800 dark:text-error-400 dark:hover:bg-error-500/10"
-                                                        title="Hapus berkas nota">
-                                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                        </svg>
-                                                        Hapus
-                                                    </button>
-                                                </form>
                                             @endif
                                         </div>
                                     </td>
@@ -259,7 +274,8 @@
 
                 {{-- Mobile Cards (md:hidden) --}}
                 <ul class="divide-y divide-gray-100 md:hidden dark:divide-gray-800">
-                    @foreach ($arsip as $baris)
+                    @foreach ($grupArsip as $kelompok)
+                        @php $baris = $kelompok->first(); @endphp
                         <li class="px-4 py-3.5 space-y-2">
                             <div class="flex items-start justify-between gap-2">
                                 <span class="text-theme-sm font-semibold text-gray-700 dark:text-gray-300">
@@ -286,54 +302,58 @@
                                 </p>
                             @endif
 
-                            <div class="flex items-center justify-between gap-2 text-theme-sm text-gray-500 dark:text-gray-400">
-                                <span class="truncate">{{ $baris['nama'] }}</span>
-                                @if (! $baris['ada'])
-                                    <span class="text-theme-xs rounded px-1 font-medium bg-error-50 text-error-700 dark:bg-error-500/10 dark:text-error-400">
-                                        (belum ada file)
-                                    </span>
-                                @endif
-                            </div>
+                            @foreach ($kelompok as $b)
+                                <div class="flex items-center justify-between gap-2 text-theme-sm text-gray-500 dark:text-gray-400">
+                                    <span class="truncate">{{ $b['nama'] }}</span>
+                                    @if (! $b['ada'])
+                                        <span class="text-theme-xs rounded px-1 font-medium bg-error-50 text-error-700 dark:bg-error-500/10 dark:text-error-400">
+                                            (belum ada file)
+                                        </span>
+                                    @endif
+                                </div>
+                            @endforeach
 
-                            <div class="flex items-center justify-end gap-1.5 border-t border-gray-100 pt-2 dark:border-gray-800">
-                                @if ($baris['ada'])
-                                    <button type="button" @click="bukaPratinjau(@js($baris['url']), @js($baris['nama']), {{ $baris['gambar'] ? 'true' : 'false' }}, @js($baris['jenis']), @js($baris['model_id'] ?? ''), @js($baris['path'] ?? ''))"
-                                        class="inline-flex h-8 items-center gap-1 rounded-lg border border-gray-300 bg-white px-2.5 text-theme-xs font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
-                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                        </svg>
-                                        Lihat
-                                    </button>
-                                    <a href="{{ $baris['url'] }}" download="{{ $baris['nama'] }}"
-                                        class="inline-flex h-8 items-center gap-1 rounded-lg border border-brand-300 bg-brand-50 px-2.5 text-theme-xs font-semibold text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-400">
-                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                        </svg>
-                                        Unduh
-                                    </a>
-                                @endif
+                            <div class="flex flex-wrap items-center justify-end gap-1.5 border-t border-gray-100 pt-2 dark:border-gray-800">
+                                @foreach ($kelompok as $b)
+                                    @if ($b['ada'])
+                                        <button type="button" @click="bukaPratinjau(@js($b['url']), @js($b['nama']), {{ $b['gambar'] ? 'true' : 'false' }}, @js($b['jenis']), @js($b['model_id'] ?? ''), @js($b['path'] ?? ''))"
+                                            class="inline-flex h-8 items-center gap-1 rounded-lg border border-gray-300 bg-white px-2.5 text-theme-xs font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
+                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                            </svg>
+                                            Lihat
+                                        </button>
+                                        <a href="{{ $b['url'] }}" download="{{ $b['nama'] }}"
+                                            class="inline-flex h-8 items-center gap-1 rounded-lg border border-brand-300 bg-brand-50 px-2.5 text-theme-xs font-semibold text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-400">
+                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                            </svg>
+                                            Unduh
+                                        </a>
+                                    @endif
+                                    @if ($b['ada'] && filled($b['model_id'] ?? null) && filled($b['path'] ?? null))
+                                        <form method="POST" action="{{ route('panel.receipts.hapus-berkas') }}" class="inline"
+                                            onsubmit="return confirm('Hapus berkas nota ini? File asli akan dihapus dari penyimpanan.')">
+                                            @csrf
+                                            <input type="hidden" name="jenis" value="{{ $b['jenis'] }}">
+                                            <input type="hidden" name="id" value="{{ $b['model_id'] }}">
+                                            <input type="hidden" name="path" value="{{ $b['path'] }}">
+                                            <button type="submit"
+                                                class="inline-flex h-8 items-center gap-1 rounded-lg border border-error-300 bg-white px-2.5 text-theme-xs font-semibold text-error-700 dark:border-error-500/30 dark:bg-gray-800 dark:text-error-400 dark:hover:bg-error-500/10">
+                                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                </svg>
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    @endif
+                                @endforeach
                                 @if ($baris['edit_url'])
                                     <a href="{{ $baris['edit_url'] }}"
                                         class="inline-flex h-8 items-center gap-1 rounded-lg border border-gray-300 bg-white px-2.5 text-theme-xs font-semibold text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
                                         Ubah
                                     </a>
-                                @endif
-                                @if ($baris['ada'] && filled($baris['model_id'] ?? null) && filled($baris['path'] ?? null))
-                                    <form method="POST" action="{{ route('panel.receipts.hapus-berkas') }}" class="inline"
-                                        onsubmit="return confirm('Hapus berkas nota ini? File asli akan dihapus dari penyimpanan.')">
-                                        @csrf
-                                        <input type="hidden" name="jenis" value="{{ $baris['jenis'] }}">
-                                        <input type="hidden" name="id" value="{{ $baris['model_id'] }}">
-                                        <input type="hidden" name="path" value="{{ $baris['path'] }}">
-                                        <button type="submit"
-                                            class="inline-flex h-8 items-center gap-1 rounded-lg border border-error-300 bg-white px-2.5 text-theme-xs font-semibold text-error-700 dark:border-error-500/30 dark:bg-gray-800 dark:text-error-400 dark:hover:bg-error-500/10">
-                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                            </svg>
-                                            Hapus
-                                        </button>
-                                    </form>
                                 @endif
                             </div>
                         </li>
@@ -344,7 +364,7 @@
                 @if (! $semua && $semuaArsip->count() > $batas)
                     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-5 py-3 dark:border-gray-800">
                         <p class="text-theme-xs text-gray-500 dark:text-gray-400">
-                            Menampilkan {{ $batas }} dari {{ $semuaArsip->count() }} berkas nota
+                            Menampilkan {{ $grupArsip->count() }} dari {{ $grupSemua->count() }} nota
                         </p>
                         <a href="{{ route('panel.receipts', array_merge(request()->query(), ['semua' => 1])) }}"
                             class="text-theme-xs font-semibold text-brand-600 hover:underline dark:text-brand-400">

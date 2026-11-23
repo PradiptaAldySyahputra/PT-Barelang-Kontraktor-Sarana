@@ -27,7 +27,7 @@
 | No | Tabel | Fungsi |
 |---|---|---|
 | 1 | `pengguna` | Akun pengguna sistem (Admin, Direktur) |
-| 2 | `mitra` | Pihak terkait: PLN, pelanggan, vendor, subkon |
+| 2 | `mitra` | Pihak terkait: Mitra (Pemberi Kerja) & Subkon/Vendor |
 | 3 | `spk` | ⭐ Entitas inti — data SPK |
 | 4 | `uang_masuk` | Uang masuk (dari SPK / luar SPK) |
 | 5 | `uang_keluar` | Uang keluar (terkait SPK / umum) |

@@ -238,4 +238,43 @@ class ReceiptUploadTest extends TestCase
 
         $this->assertSame(0, UangKeluar::query()->count());
     }
+
+    public function test_master_berkas_hanya_tersimpan_sekali_saat_banyak_kartu_manual(): void
+    {
+        $admin = $this->admin();
+        $spk = Spk::factory()->create();
+
+        // Skenario: OCR gagal (worker mati di server) sehingga pengguna punya
+        // berkas master + beberapa kartu manual yang TIDAK punya potongan sendiri.
+        // Sebelum perbaikan, setiap kartu mewarisi master yang sama → arsip ganda.
+        $masterPath = 'uang_keluar/2026/11/06/scan-master.pdf';
+        Storage::disk('nota')->put($masterPath, 'master-fake');
+
+        $komponen = Livewire::actingAs($admin)
+            ->test(ReceiptUploadForm::class)
+            ->set('berkasTersimpanPath', $masterPath);
+
+        // 3 kartu manual, semuanya tanpa potongan/berkas sendiri.
+        foreach ([0, 1, 2] as $i) {
+            $komponen->call('tambahNotaManual');
+            $komponen->set("daftarNota.{$i}.tanggal", now()->toDateString());
+            $komponen->set("daftarNota.{$i}.nominal", 100000);
+            $komponen->set("daftarNota.{$i}.akun", AkunKas::Kas->value);
+            $komponen->set("daftarNota.{$i}.kategori", KategoriPengeluaran::Material->value);
+            $komponen->set("daftarNota.{$i}.penerima", 'Toko Uji');
+            $komponen->set("daftarNota.{$i}.spk_id", $spk->id);
+        }
+
+        $komponen->call('simpanSemua')
+            ->assertHasNoErrors()
+            ->assertRedirect('/panel/receipts');
+
+        // Harus ada 3 transaksi, tetapi master hanya muncul di SATU bukti.
+        $this->assertSame(3, UangKeluar::where('penerima', 'Toko Uji')->count());
+        $banyakMaster = UangKeluar::where('penerima', 'Toko Uji')
+            ->get()
+            ->filter(fn ($r) => in_array($masterPath, (array) $r->bukti, true))
+            ->count();
+        $this->assertSame(1, $banyakMaster, 'Berangkat master tidak boleh tersimpan di lebih dari satu transaksi.');
+    }
 }

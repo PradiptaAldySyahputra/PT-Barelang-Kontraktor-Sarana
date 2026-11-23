@@ -43,7 +43,7 @@
                             @endforeach
                         </select>
                         <p class="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">
-                            Mitra = pemberi kerja (termasuk PLN). Subkon = penerima pekerjaan dari kita.
+                            Mitra = pemberi kerja (yang membayar kita), misal PLN atau perusahaan lain. Subkon = penerima pekerjaan dari kita.
                         </p>
                         @error('kategori')
                             <p class="mt-1 text-theme-xs text-error-600 dark:text-error-400">{{ $message }}</p>

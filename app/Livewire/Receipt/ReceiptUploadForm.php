@@ -406,13 +406,19 @@ final class ReceiptUploadForm extends Component
         // Simpan setiap nota sebagai transaksi kas riil (Uang Keluar atau Uang Masuk)
         // Dibungkus transaksi DB agar aman jika terjadi interupsi
         DB::transaction(function (): void {
+            // Berkas sumber utama hanya dilampirkan ke SATU kartu (yang pertama
+            // tanpa potongan sendiri). Jika banyak kartu manual tanpa berkas
+            // masing-masing, semuanya tidak boleh mewarisi master yang sama —
+            // itu membuat baris arsip ganda (bug entri dobel).
+            $masterTerpakai = false;
             foreach ($this->daftarNota as $item) {
                 $lampiran = [];
                 // Hanya sertakan potongan spesifik jika ada; jika tidak ada, lampirkan berkas sumber utama
                 if (! empty($item['potongan_path'])) {
                     $lampiran[] = $item['potongan_path'];
-                } elseif (! empty($this->berkasTersimpanPath)) {
+                } elseif (! empty($this->berkasTersimpanPath) && ! $masterTerpakai) {
                     $lampiran[] = $this->berkasTersimpanPath;
+                    $masterTerpakai = true;
                 }
 
                 $lampiran = array_values(array_unique($lampiran));

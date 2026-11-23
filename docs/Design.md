@@ -44,7 +44,7 @@ Dashboard
         · Pengeluaran per kategori · Tabel SPK berjalan
 
 Data Mitra
-    └── Mitra               (PLN, vendor, subkon, pelanggan)
+    └── Mitra               (Pemberi Kerja & Subkon/Vendor)
 
 Transaksi
     ├── SPK                 ⭐ entitas inti

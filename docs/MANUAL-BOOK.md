@@ -73,7 +73,7 @@ Nota & Bukti
   └── Arsip Nota               — pencarian & unduh ZIP seluruh bukti nota
 Laporan                        — laporan + ekspor Excel/PDF/CSV + bundel ZIP
 Master Data
-  ├── Mitra                    — PLN & Subkon/Vendor
+  ├── Mitra                    — Pemberi Kerja & Subkon/Vendor
   └── Manajemen Akun           — akun pengguna (khusus Direktur)
 Sistem
   ├── Status Sistem            — kesehatan database, queue, OCR, backup, disk
@@ -93,7 +93,7 @@ Hanya **2 kategori** (keputusan perusahaan):
 
 | Kategori | Isi |
 |:---------|:----|
-| **PLN (Pemberi Kerja)** | Yang memberi pekerjaan kepada BKS |
+| **Mitra (Pemberi Kerja)** | Yang memberi pekerjaan kepada BKS (misal PLN, perusahaan lain) |
 | **Subkon/Vendor** | Yang mengerjakan sebagian pekerjaan BKS |
 
 > 📌 Nomor telepon/kontak **opsional** — boleh dikosongkan.

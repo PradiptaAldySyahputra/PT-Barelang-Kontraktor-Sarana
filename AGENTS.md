@@ -43,7 +43,7 @@
 
 - ❌ Retensi 5% · ❌ Laba-rugi per SPK · ❌ Pajak PPN/PPh
 - ❌ Approval Direktur · ❌ Audit log · ❌ Entitas PROYEK (SPK = inti)
-- ✅ Kategori mitra hanya 2: PLN & Subkon/Vendor
+- ✅ Kategori mitra hanya 2: Mitra (Pemberi Kerja) & Subkon/Vendor
 - ❌ Menu Buku Kas & Bank dihapus, diganti filter periode + kolom `akun`
 - ✅ Akun Kas/Bank: kolom manual
 - ✅ Mode nota: total vs rinci
