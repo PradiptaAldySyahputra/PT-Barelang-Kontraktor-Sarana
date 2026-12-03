@@ -60,7 +60,11 @@ final class PartnerController
 
         $kembali = route('panel.partners.index');
 
-        $spkAktif = $mitra->spk()
+        $spkAktif = Spk::query()
+            ->where(function ($q) use ($mitra) {
+                $q->where('mitra_id', $mitra->id)
+                  ->orWhere('subkon_id', $mitra->id);
+            })
             ->with(['mitra:id,nama', 'subkon:id,nama'])
             ->latest('tanggal_spk')
             ->take(10)

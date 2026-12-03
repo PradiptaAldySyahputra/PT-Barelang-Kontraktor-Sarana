@@ -70,6 +70,16 @@ class Mitra extends Model
     }
 
     /**
+     * SPK yang menunjuk mitra ini sebagai SUBKON (pelaksana).
+     *
+     * @return HasMany<Spk, $this>
+     */
+    public function spkSubkon(): HasMany
+    {
+        return $this->hasMany(Spk::class, 'subkon_id');
+    }
+
+    /**
      * Uang masuk yang berasal dari mitra ini.
      *
      * @return HasMany<UangMasuk, $this>

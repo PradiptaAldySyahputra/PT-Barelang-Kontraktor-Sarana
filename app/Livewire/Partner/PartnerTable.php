@@ -92,11 +92,20 @@ final class PartnerTable extends Component
     {
         $kueri = $this->kueri();
 
+        $daftar = (clone $kueri)
+            ->withCount([
+                'spk as spk_total' => fn ($q) => $q->where('spk.deleted_at', null),
+                'spkSubkon as spk_subkon' => fn ($q) => $q->where('spk.deleted_at', null),
+            ])
+            ->orderBy($this->urut, $this->arah)
+            ->paginate(self::PER_HALAMAN);
+
+        foreach ($daftar as $mitra) {
+            $mitra->setAttribute('spk_count', $mitra->spk_total + $mitra->spk_subkon);
+        }
+
         return view('livewire.partner.partner-table', [
-            'daftar' => (clone $kueri)
-                ->withCount('spk')
-                ->orderBy($this->urut, $this->arah)
-                ->paginate(self::PER_HALAMAN),
+            'daftar' => $daftar,
             'jumlahTab' => [
                 'semua' => Mitra::query()->count(),
                 'mitra' => Mitra::query()->where('kategori', KategoriMitra::Mitra->value)->count(),
