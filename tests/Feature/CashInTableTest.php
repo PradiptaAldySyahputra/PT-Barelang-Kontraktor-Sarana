@@ -98,4 +98,34 @@ class CashInTableTest extends TestCase
             ->set('cari', 'Keyword Baru')
             ->assertSet('semua', false);
     }
+
+    public function test_ubah_akun_inline_mengubah_akun(): void
+    {
+        $this->actingAs($this->admin());
+
+        $trx = UangMasuk::factory()->create([
+            'keterangan' => 'Setoran Kas Tunai',
+            'akun' => AkunKas::Kas,
+        ]);
+
+        Livewire::test(CashInTable::class)
+            ->call('ubahAkun', $trx->id, AkunKas::Bank->value);
+
+        $this->assertSame(AkunKas::Bank, $trx->fresh()?->akun);
+    }
+
+    public function test_ubah_akun_inline_menolak_nilai_ilegal(): void
+    {
+        $this->actingAs($this->admin());
+
+        $trx = UangMasuk::factory()->create([
+            'keterangan' => 'Injeksi Modal',
+            'akun' => AkunKas::Kas,
+        ]);
+
+        Livewire::test(CashInTable::class)
+            ->call('ubahAkun', $trx->id, 'tidak-ada');
+
+        $this->assertSame(AkunKas::Kas, $trx->fresh()?->akun);
+    }
 }

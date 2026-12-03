@@ -120,6 +120,33 @@ class ModelTest extends TestCase
         $this->assertCount(3, $mitra->spk);
     }
 
+    public function test_nomor_asal_spk_dari_mitra_memakai_nama_mitra(): void
+    {
+        $mitra = Mitra::factory()->pln()->create(['nama' => 'PT PLN Batam']);
+        $spk = Spk::factory()->create([
+            'nomor_spk' => 'UJI-ASAL-MITRA-001',
+            'mitra_id' => $mitra->id,
+            'dibuat_oleh' => $this->admin->id,
+        ]);
+
+        $this->assertSame('UJI-ASAL-MITRA-001/PT PLN Batam', $spk->nomorAsal());
+    }
+
+    public function test_nomor_asal_spk_disubkonkan_memakai_nama_mitra(): void
+    {
+        $mitra = Mitra::factory()->pln()->create(['nama' => 'PT PLN Batam']);
+        $subkon = Mitra::factory()->subkon()->create(['nama' => 'PT Mitra Subkon']);
+        $spk = Spk::factory()->disubkonkan()->create([
+            'nomor_spk' => 'UJI-ASAL-SUBKON-001',
+            'mitra_id' => $mitra->id,
+            'subkon_id' => $subkon->id,
+            'dibuat_oleh' => $this->admin->id,
+        ]);
+
+        // Identitas SPK selalu pemberi kerja (mitra), bukan subkon.
+        $this->assertSame('UJI-ASAL-SUBKON-001/PT PLN Batam', $spk->nomorAsal());
+    }
+
     public function test_uang_masuk_dan_keluar_berelasi_ke_spk(): void
     {
         $spk = Spk::factory()->create([

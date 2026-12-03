@@ -42,12 +42,7 @@ final class CashOutController
     {
         $this->pastikanBolehInput();
 
-        $asal = $request->string('asal')->toString();
-        $kembali = $asal === 'receipts'
-            ? route('panel.receipts')
-            : ((str_starts_with($asal, '/panel/') && ! str_starts_with($asal, '//'))
-                ? url($asal)
-                : route('panel.cash-out.index'));
+        $kembali = route('panel.cash-out.index');
 
         return view('cash-out.edit', [
             'judul' => 'Ubah Uang Keluar',

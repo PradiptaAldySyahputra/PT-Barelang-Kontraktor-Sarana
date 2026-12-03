@@ -233,7 +233,7 @@ class SpkPanelTest extends TestCase
             ->assertDontSee('SPK-SUDAH-LUNAS');
     }
 
-    public function test_tagihan_selesai_hanya_menampilkan_yang_lunas_dan_selesai(): void
+    public function test_tagihan_selesai_hanya_menampilkan_yang_sudah_lunas(): void
     {
         Spk::factory()->create([
             'nomor_spk' => 'SPK-BELUM-LUNAS',
@@ -245,7 +245,7 @@ class SpkPanelTest extends TestCase
             'status_spk' => StatusSpk::Selesai,
             'status_tagihan' => StatusTagihan::Dibayar,
         ]);
-        // Lunas tetapi pekerjaannya belum selesai: bukan arsip, jadi tidak tampil.
+        // Lunas tetapi pekerjaannya belum selesai: tetap otomatis jadi arsip lunas.
         Spk::factory()->create([
             'nomor_spk' => 'SPK-LUNAS-BELUM-SELESAI',
             'status_spk' => StatusSpk::Berjalan,
@@ -254,18 +254,18 @@ class SpkPanelTest extends TestCase
 
         Livewire::test(MonitoringTable::class, ['mode' => 'completed'])
             ->assertSee('SPK-SUDAH-LUNAS')
-            ->assertDontSee('SPK-BELUM-LUNAS')
-            ->assertDontSee('SPK-LUNAS-BELUM-SELESAI');
+            ->assertSee('SPK-LUNAS-BELUM-SELESAI')
+            ->assertDontSee('SPK-BELUM-LUNAS');
     }
 
-    public function test_status_spk_menampilkan_semua(): void
+    public function test_status_spk_tidak_menampilkan_yang_sudah_lunas(): void
     {
         Spk::factory()->create(['nomor_spk' => 'SPK-STATUS-A', 'status_tagihan' => StatusTagihan::SudahDitagihkan]);
         Spk::factory()->create(['nomor_spk' => 'SPK-STATUS-B', 'status_tagihan' => StatusTagihan::Dibayar]);
 
         Livewire::test(MonitoringTable::class, ['mode' => 'status'])
             ->assertSee('SPK-STATUS-A')
-            ->assertSee('SPK-STATUS-B');
+            ->assertDontSee('SPK-STATUS-B');
     }
 
     public function test_penyaring_status_tidak_memuat_sudah_ditagihkan(): void
@@ -291,12 +291,89 @@ class SpkPanelTest extends TestCase
             ->assertSee('Berjalan')
             ->assertDontSee('Sudah ditagih');
 
-        // Menu Tagihan SPK: kolom tagihan saja, penyaring status diabaikan.
+        // Menu Tagihan SPK: fokus ke tagihan (status pekerjaan dilihat lewat Detail).
         Livewire::test(MonitoringTable::class, ['mode' => 'billing'])
             ->set('status', StatusSpk::Selesai->value)
             ->assertSee('SPK-BERJALAN')
             ->assertSee('Sudah ditagih')
             ->assertDontSee('Berjalan');
+    }
+
+    public function test_ubah_status_inline_langsung_simpan(): void
+    {
+        $spk = Spk::factory()->create([
+            'nomor_spk' => 'SPK-INLINE-STATUS',
+            'status_spk' => StatusSpk::Draft,
+        ]);
+
+        // Memilih status Terbit dari dropdown ubah cepat → tersimpan langsung.
+        Livewire::actingAs($this->pengguna(Peran::Admin))
+            ->test(MonitoringTable::class, ['mode' => 'status'])
+            ->call('ubahStatusCepat', $spk->id, StatusSpk::Terbit->value)
+            ->assertHasNoErrors();
+
+        $this->assertSame(StatusSpk::Terbit, $spk->fresh()?->status_spk);
+    }
+
+    public function test_ubah_status_inline_menolak_dibatalkan(): void
+    {
+        $spk = Spk::factory()->create([
+            'nomor_spk' => 'SPK-INLINE-BATAL',
+            'status_spk' => StatusSpk::Draft,
+        ]);
+
+        // Dibatalkan tidak tersedia di dropdown ubah cepat → tidak diubah.
+        Livewire::actingAs($this->pengguna(Peran::Admin))
+            ->test(MonitoringTable::class, ['mode' => 'status'])
+            ->call('ubahStatusCepat', $spk->id, StatusSpk::Dibatalkan->value)
+            ->assertHasNoErrors();
+
+        $this->assertSame(StatusSpk::Draft, $spk->fresh()?->status_spk);
+    }
+
+    public function test_ubah_tagihan_inline_langsung_simpan(): void
+    {
+        $spk = Spk::factory()->create([
+            'nomor_spk' => 'SPK-INLINE-TAGIHAN',
+            'status_tagihan' => StatusTagihan::BelumDitagihkan,
+        ]);
+
+        Livewire::actingAs($this->pengguna(Peran::Admin))
+            ->test(MonitoringTable::class, ['mode' => 'billing'])
+            ->call('ubahTagihanCepat', $spk->id, StatusTagihan::SudahDitagihkan->value)
+            ->assertHasNoErrors();
+
+        $this->assertSame(StatusTagihan::SudahDitagihkan, $spk->fresh()?->status_tagihan);
+    }
+
+    public function test_ubah_tagihan_inline_menolak_dibayar_saat_masih_ada_piutang(): void
+    {
+        $spk = Spk::factory()->create([
+            'nomor_spk' => 'SPK-INLINE-LUNAS',
+            'nilai_spk' => 10_000_000,
+            'status_tagihan' => StatusTagihan::MenungguPembayaran,
+        ]);
+
+        Livewire::actingAs($this->pengguna(Peran::Admin))
+            ->test(MonitoringTable::class, ['mode' => 'billing'])
+            ->call('ubahTagihanCepat', $spk->id, StatusTagihan::Dibayar->value)
+            ->assertHasNoErrors();
+
+        $this->assertSame(StatusTagihan::MenungguPembayaran, $spk->fresh()?->status_tagihan);
+    }
+
+    public function test_ubah_tagihan_inline_munculkan_modal_dan_tombol(): void
+    {
+        Spk::factory()->create([
+            'nomor_spk' => 'SPK-INLINE-MODAL',
+            'status_tagihan' => StatusTagihan::BelumDitagihkan,
+        ]);
+
+        Livewire::actingAs($this->pengguna(Peran::Admin))
+            ->test(MonitoringTable::class, ['mode' => 'billing'])
+            ->assertSee('Ubah Tagihan')
+            ->assertSee('Simpan Tagihan')
+            ->assertSee('Ubah Status Tagihan');
     }
 
     public function test_ubah_nilai_spk_di_bawah_pembayaran_yang_sudah_masuk_ditolak(): void

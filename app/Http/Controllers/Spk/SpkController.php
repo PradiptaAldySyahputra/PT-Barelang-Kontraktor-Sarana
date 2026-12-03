@@ -13,6 +13,7 @@ use App\Models\Spk;
 use App\Observers\SinkronStatusTagihanObserver;
 use App\Services\PenyimpanBerkas;
 use App\Support\Format;
+use App\Support\ImporSpk;
 use App\Support\NotifikasiOperasional;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,97 @@ final class SpkController
     private const BATAS_NOMINAL = 10_000_000_000;
 
     private const MAKS_DOKUMEN = 10;
+
+    /**
+     * Form impor SPK dari file Excel.
+     */
+    public function imporForm(): View
+    {
+        $this->pastikanBolehInput();
+
+        return view('spk.impor', [
+            'judul' => 'Impor SPK dari File',
+            'keterangan' => 'Unggah .xlsx berkolom Tanggal SPK, No SPK, Nama Pekerjaan, Lokasi, Nilai',
+            'pratinjau' => session('impor_pratinjau'),
+        ]);
+    }
+
+    /**
+     * Langkah 1 — baca & analisis file, tampilkan pratinjau.
+     */
+    public function imporAnalisis(Request $request): RedirectResponse
+    {
+        $this->pastikanBolehInput();
+
+        $validated = $request->validate([
+            'berkas' => ['required', 'file', 'mimes:xlsx,xls', 'max:5120'],
+        ]);
+
+        $path = $validated['berkas']->getRealPath();
+
+        try {
+            $analisis = ImporSpk::analisis($path);
+        } catch (\Throwable $e) {
+            throw ValidationException::withMessages([
+                'berkas' => 'Berkas tidak dapat dibaca: '.$e->getMessage(),
+            ]);
+        }
+
+        // Alert ringkasan: bedakan "siap dimasukkan" vs "semua ditolak".
+        $siap = count($analisis['bernomor']) + count($analisis['tanpa_nomor']);
+        if ($siap > 0) {
+            $pesan = "Terbaca {$siap} SPK siap dimasukkan "
+                .'('.count($analisis['bernomor']).' bernomor, '.count($analisis['tanpa_nomor']).' tanpa nomor); '
+                .$analisis['ditolak'].' ditolak (duplikat / tidak valid).';
+            $jenis = 'info';
+        } else {
+            $pesan = 'Tidak ada SPK baru yang bisa dimasukkan. '
+                .'Semua '.$analisis['ditolak'].' baris terbaca adalah duplikat atau tidak valid.';
+            $jenis = 'peringatan';
+        }
+
+        return redirect()->route('panel.spk.impor')
+            ->with('impor_pratinjau', $analisis)
+            ->with('impor_alert', [
+                'jenis' => $jenis,
+                'pesan' => $pesan,
+            ]);
+    }
+
+    /**
+     * Langkah 2 — konfirmasi hasil pratinjau & simpan ke DB.
+     */
+    public function imporSimpan(Request $request): RedirectResponse
+    {
+        $this->pastikanBolehInput();
+
+        $analisis = session('impor_pratinjau');
+
+        if (! is_array($analisis)) {
+            return redirect()->route('panel.spk.impor');
+        }
+
+        $hasil = ImporSpk::simpan($analisis);
+
+        session()->forget('impor_pratinjau');
+        session()->forget('impor_alert');
+
+        $total = $hasil['berhasil'] + $hasil['tanpa_nomor_masuk'];
+        if ($total > 0) {
+            $pesan = "Impor selesai: {$hasil['berhasil']} SPK bernomor ditambahkan, "
+                ."{$hasil['tanpa_nomor_masuk']} tanpa nomor (TANPA-SPK) ditambahkan.";
+
+            return redirect()->route('panel.spk.impor')->with('sukses', $pesan);
+        }
+
+        $pesan = 'Tidak ada SPK baru yang dimasukkan: '
+            ."semua baris ({$hasil['ditolak']}) ditolak (duplikat / tidak valid).";
+
+        return redirect()->route('panel.spk.impor')->with('impor_alert', [
+            'jenis' => 'peringatan',
+            'pesan' => $pesan,
+        ]);
+    }
 
     public function create(): View
     {
@@ -199,11 +291,19 @@ final class SpkController
 
         $asalKode = $this->kodeAsal(request()->string('asal')->toString());
 
+        // Jika datang dari dropdown ubah cepat (Terbit/Selesai), preselected
+        // pilihan tersebut di form sehingga pengguna tinggal konfirmasi.
+        $statusPilih = request()->string('status')->toString();
+        if (! in_array($statusPilih, array_keys(StatusSpk::opsiCepat()), true)) {
+            $statusPilih = $spk->status_spk?->value ?? 'draft';
+        }
+
         return view('spk.status', [
             'judul' => 'Ubah Status Pekerjaan',
             'keterangan' => $spk->nomor_spk.' - '.$spk->nama_pekerjaan,
             'spk' => $spk,
             'opsiStatus' => StatusSpk::opsi(),
+            'statusPilih' => $statusPilih,
             'asal' => $asalKode,
             'kembali' => $this->tujuanKembali($asalKode, $spk, route('panel.spk.monitoring', 'status')),
         ]);
@@ -320,7 +420,7 @@ final class SpkController
      */
     private function kodeAsal(string $asal): string
     {
-        return in_array($asal, ['show', 'list', 'status-spk', 'tagihan-spk', 'tagihan-selesai', 'calendar'], true) ? $asal : '';
+        return in_array($asal, ['show', 'list', 'status-spk', 'tagihan-spk', 'tagihan-selesai'], true) ? $asal : '';
     }
 
     private function tujuanKembali(string $asal, Spk $spk, ?string $default = null): string
@@ -331,7 +431,6 @@ final class SpkController
             'status-spk' => route('panel.spk.monitoring', 'status'),
             'tagihan-spk' => route('panel.spk.monitoring', 'billing'),
             'tagihan-selesai' => route('panel.spk.monitoring', 'completed'),
-            'calendar' => route('panel.spk.calendar'),
             default => $default ?? route('panel.spk.index'),
         };
     }
@@ -341,7 +440,7 @@ final class SpkController
      */
     private function daftarMitra(): array
     {
-        return Mitra::query()->orderBy('nama')->pluck('nama', 'id')->all();
+        return Mitra::query()->pemberiKerja()->orderBy('nama')->pluck('nama', 'id')->all();
     }
 
     /**

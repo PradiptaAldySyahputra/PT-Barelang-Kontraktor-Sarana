@@ -27,7 +27,7 @@ final class KonsistensiController
         abort_unless($request->user()?->bolehInput() || $request->user()?->isDirektur(), 403);
 
         $spk = Spk::query()
-            ->with(['mitra:id,nama'])
+            ->with(['mitra:id,nama', 'subkon:id,nama'])
             ->withSum('uangMasuk as total_masuk', 'jumlah')
             ->orderBy('tanggal_spk')
             ->get();

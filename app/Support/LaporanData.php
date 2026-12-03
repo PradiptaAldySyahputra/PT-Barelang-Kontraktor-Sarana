@@ -181,6 +181,7 @@ final class LaporanData
             ->get()
             ->map(fn (Spk $spk): array => [
                 'nomor_spk' => $spk->nomor_spk,
+                'nomor_asal' => $spk->nomorAsal(),
                 'pekerjaan' => $spk->nama_pekerjaan,
                 'mitra' => $spk->mitra?->nama,
                 'tanggal' => $spk->tanggal_spk?->format('d/m/Y'),
@@ -198,7 +199,7 @@ final class LaporanData
     public static function daftarPiutang(): Collection
     {
         return Spk::query()
-            ->with('mitra')
+            ->with(['mitra', 'subkon'])
             ->withSum('uangMasuk as total_masuk', 'jumlah')
             // Sisa piutang = nilai_spk - diterima > 0 → saring di SQL
             // (pakai subquery berkorelasi; HAVING tanpa GROUP BY ditolak MySQL).
@@ -227,8 +228,8 @@ final class LaporanData
             'perBulan' => self::perBulan($awal, $akhir),
             'perKategori' => self::perKategori($awal, $akhir),
             'daftarSpk' => self::daftarSpk(),
-            'spkLewatTenggat' => Spk::query()->lewatTenggat()->with('mitra')->orderBy('tanggal_akhir')->get(),
-            'spkMendekatiTenggat' => Spk::query()->mendekatiTenggat()->with('mitra')->orderBy('tanggal_akhir')->get(),
+            'spkLewatTenggat' => Spk::query()->lewatTenggat()->with(['mitra:id,nama', 'subkon:id,nama'])->orderBy('tanggal_akhir')->get(),
+            'spkMendekatiTenggat' => Spk::query()->mendekatiTenggat()->with(['mitra:id,nama', 'subkon:id,nama'])->orderBy('tanggal_akhir')->get(),
             'daftarPiutang' => self::daftarPiutang(),
             'jumlahSpk' => Spk::count(),
             'jumlahMitra' => Mitra::count(),

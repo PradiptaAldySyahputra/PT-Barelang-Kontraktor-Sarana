@@ -3,15 +3,51 @@
 > Dibuat agar sesi berikutnya bisa **lanjut tanpa menebak**.
 > Bahasa: Indonesia. Verifikasi ulang sebelum menulis angka/nama (aturan AGENTS.md §2.5).
 >
-> **Terakhir diperbarui:** 12 November 2026
+> **Terakhir diperbarui:** 30 November 2026
 > **Cabang:** `main` · Perubahan sesi ini **belum di-commit** (aturan: user yang commit)
 >
-> **Perubahan 12 Nov 2026:** fitur **BAST dihapus** dari sistem (di luar ruang lingkup proyek).
+> **Perubahan 30 Nov 2026:** audit menyeluruh 3 gelombang DAG (upload → keuangan/master/sistem → laporan/detail) selesai & verified. Lihat §0C.
 > Rujukan BAST di bagian arsip dokumen ini bersifat historis, bukan fitur yang masih ada.
 > Untuk kondisi terkini lihat `docs/MASTER-PLAN-FINAL.md` §13.
 >
 > ⚠️ **Bagian §0q ke bawah adalah ARSIP era Filament** (Deskripsi Resources/Pages/Widgets,
 > `/admin`, tes Filament). Jangan dibaca sebagai kondisi terkini. Kondisi terkini: §0B + §0A + §1.
+
+---
+
+## 0C. Sesi 29–30 November 2026 — Audit menyeluruh 3 gelombang (DAG bks-audit-3/4/5)
+
+**Mandat user:** "analisa kembali seluruh halaman, sidebar, navbar, semua sudut — cari celah bug & berbagai kesalahan baik tampilan maupun logika; perbaiki; mekanisme bisnis berjalan sesuai alur yang seharusnya."
+
+Tiga run DAG (`dag-ulw`), semuanya **verified** (501/501 tes hijau per gelombang).
+
+### Gelombang 1 — `bks-audit-3` (upload nota, monitoring, sidebar/layout)
+| Area | Hasil | Perbaikan diterapkan |
+|:--|:--|:--|
+| Unggah & Ekstraksi Nota | Ditemukan bug styling + logika | Padding kartu (`p-5 sm:p-6`); badge jenis nota disamakan `text-theme-xs`; hapus dark-class ganda; toggle pill `py-2`; `wire:model.defer` → `wire:model`; tambah `@error` di dropdown kategori/akun/spk_id; **error SPK Dibatalkan kini tampil di kartu terkait** (bukan `berkasNota` global) — tes `ReceiptUploadTest` disesuaikan |
+| Monitoring (status/tagihan/tagihan selesai) | Sudah selaras per mode; kolom sisa piutang sudah tidak ada di `completed`; aksi & guard benar | Tidak ada perubahan |
+| Sidebar/layout | Menu per peran benar; Status Sistem hanya Direktur; footer copyright + pemisah antar-grup ada; nol sisa Filament | Tidak ada perubahan |
+
+### Gelombang 2 — `bks-audit-4` (keuangan, master data, sistem/dashboard)
+| Area | Hasil | Perbaikan diterapkan |
+|:--|:--|:--|
+| Keuangan (cash-in/out) | 42 tes hijau | Padding kartu cash-out `p-5 sm:p-6`; tombol tambah `bg-brand-500` → `bg-brand-600`; tombol "Tandai sebagai Saldo Awal" kini mengalihkan mode ke `manual` + pilih radio + `change` event (cegah error `spk_id wajib diisi`) |
+| Master data (mitra/pengguna) | 31 tes hijau; proteksi peran & anti-terkunci benar | Tidak ada perubahan |
+| Sistem & dashboard | 97 tes hijau | Teks cronjob backup dikoreksi (`php artisan bks:backup`, bukan `app:backup-database`); komponen `spk-select` sudah punya pesan kosong |
+
+### Gelombang 3 — `bks-audit-5` (laporan, detail SPK/tagihan)
+| Area | Hasil | Perbaikan diterapkan |
+|:--|:--|:--|
+| Laporan & ekspor | 25 tes hijau; filter periodoik deterministik; 7 ekspor + bundel ZIP; anti formula-injection | Hapus 2 redundansi dark class di `reports/index.blade.php` |
+| Detail SPK/tagihan | 45 tes hijau; susunan rapi/simetris; `?asal=` terproteksi whitelist (anti Open Redirect); tanpa duplikasi header | Hapus 2 duplikat dark class di `spk/show.blade.php` |
+
+**Verifikasi:** per gelombang suite penuh 501/501 lulus; build Vite OK; `view:cache` OK.
+
+**Kontrak logika baru (sudah ada tes):**
+- `ReceiptUploadTest` — SPK Dibatalkan → error di `daftarNota.0.spk_id` (bukan `berkasNota`).
+- `CashInPanelTest` — `test_mode_manual_tidak_menyimpan_spk` & `test_mode_spk_wajib_memilih_spk` (20 tes terkait lulus).
+
+**Sisa terbuka:** verifikasi visual browser nyata (model vision 503) + commit/push (eksekusi milik user).
 
 ---
 
@@ -26,7 +62,7 @@ frontend, backend, testing menyeluruh dengan browser MCP".
 | 2 | Uji `/storage/{path}` tanpa login | **403** (butuh signed URL) — berkas impor/ekspor tidak bisa diunduh publik. |
 | 3 | Kebocoran berkas impor | `importStore()` menghapus CSV mentah dengan `@unlink` **setelah** pembacaan; bila pembacaan melempar exception, berkas berisi data keuangan tertinggal. Sekarang `try { baca } finally { unlink }`. 82 berkas sisa (>1 hari, 332 KB) dihapus. |
 | 4 | `bks:rekap-harian` — hitungan SPK kritis | Dulu `tanggal_akhir <= now()+7 AND status_tagihan != dibayar`: SPK **Selesai/Dibatalkan** ikut dihitung (alarm palsu) dan SPK lewat tenggat yang belum ditagih bisa lolos. Sekarang memakai scope `lewatTenggat()` + `mendekatiTenggat(7)` — sumber yang sama dengan dashboard. |
-| 5 | `docs/PANDUAN-UAT.md` — akurasi | Password demo dihapus dari dokumen (dibuat acak saat seeding). Nama menu/tombol disamakan dengan UI: *Unggah & Ekstraksi Nota*, *Simpan N Nota ke Arsip & Sistem*, *Master Data → Manajemen Akun*, *Buat Backup Sekarang*, hasil backup `.zip` berisi `.sql` (bukan `.sql.gz`). Klaim "grafik berlebih" & "zoom in-app" diganti sesuai tampilan nyata (grafik arus kas 6 bulan; pratinjau modal ukuran besar). 4 baris tabel yang kehilangan kolom centang diperbaiki. |
+| 5 | `docs/PANDUAN-UAT.md` — akurasi | Password demo dihapus dari dokumen (dibuat acak saat seeding). Nama menu/tombol disamakan dengan UI: *Unggah & Ekstraksi Nota*, *Simpan N Nota ke Arsip & Sistem*, *Manajemen Akun*, *Buat Backup Sekarang*, hasil backup `.zip` berisi `.sql` (bukan `.sql.gz`). Klaim "grafik berlebih" & "zoom in-app" diganti sesuai tampilan nyata (grafik arus kas 6 bulan; pratinjau modal ukuran besar). 4 baris tabel yang kehilangan kolom centang diperbaiki. |
 | 6 | Sisa referensi Filament di kode | Komentar yang sudah tidak benar diperbarui (`LoginController`, `HeaderKeamanan`, `Export`, `DashboardController`, `SpkTable`, `LaporanData`, `DashboardSummary`, `RiwayatEkspor`, `AppServiceProvider`, `PembacaNota`); cabang mati `getStatePath()` (khusus Filament) dihapus dari `NotaPengeluaran::pathFile()`. |
 | 7 | Verifikasi | `php artisan test` → **375 lulus · 1.346 assertions**; `pint` bersih; `composer audit` tanpa advisory. |
 | 8 | **AUD-6 — OCR tidak lagi memblokir request** | OCR dipindah ke job `App\Jobs\EkstrakNotaOcr` (timeout 600 dtk, `tries=1`). Hasilnya dititipkan ke cache `ocr-nota:{uuid}` selama 1 jam; komponen `ReceiptUploadForm` mengambilnya lewat `periksaHasilOcr()` yang dipanggil `wire:poll.2s` selama `$sedangProses`. Kalau OCR melempar exception, job tetap menitipkan `ok=false` supaya form turun ke kartu manual, bukan macet. |
@@ -1012,7 +1048,7 @@ Penyediaan perintah konsol Artisan `php artisan bks:impor-arsip` untuk onboardin
   Penyediaan fitur pemulihan akses akun staf di jaringan kantor lokal (intranet offline) tanpa ketergantungan server email SMTP eksternal:
   - **Konteks & Kebutuhan Bisnis**:
     - Sistem BKS berjalan pada intranet kantor tertutup tanpa akses internet/gateway email luar, sehingga alur *Lupa Password* berbasis tautan email tidak dapat digunakan.
-    - Jika staf operasional (Admin) lupa password, Direktur (Super Admin) dapat mereset kata sandi staf secara instan langsung dari menu **Master Data → Manajemen Akun** (`/panel/users`).
+    - Jika staf operasional (Admin) lupa password, Direktur (Super Admin) dapat mereset kata sandi staf secara instan langsung dari menu **Manajemen Akun** (`/panel/users`).
   - **Antarmuka & Alur Kerja**:
     - Ditambahkan tombol aksi **Reset Password** (ikon kunci) pada setiap baris staf di tabel pengguna (Livewire `UserTable`).
     - Modal interaktif Alpine.js memudahkan Direktur memasukkan kata sandi baru (minimal 8 karakter sesuai aturan keamanan sistem).

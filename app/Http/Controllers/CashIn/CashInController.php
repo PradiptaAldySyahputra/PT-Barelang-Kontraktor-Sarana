@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\CashIn;
 
 use App\Enums\AkunKas;
+use App\Enums\StatusSpk;
 use App\Models\Mitra;
 use App\Models\Spk;
 use App\Models\UangMasuk;
@@ -43,10 +44,9 @@ final class CashInController
         $this->pastikanBolehInput();
 
         $spkTerpilih = $this->spkDariQuery();
-        $asal = $request->string('asal')->toString();
         $kembali = $spkTerpilih !== null
             ? route('panel.spk.show', $spkTerpilih)
-            : $this->tujuanKembali($asal);
+            : route('panel.cash-in.index');
 
         return view('cash-in.form', [
             'judul' => 'Catat Uang Masuk',
@@ -76,8 +76,7 @@ final class CashInController
     {
         $this->pastikanBolehInput();
 
-        $asal = $request->string('asal')->toString();
-        $kembali = $this->tujuanKembali($asal);
+        $kembali = route('panel.cash-in.index');
 
         // View memakai $spkTerpilih untuk mode awal; pada halaman Ubah nilainya
         // berasal dari SPK yang sudah tersimpan di transaksi ini.
@@ -171,8 +170,9 @@ final class CashInController
     {
         return [
             'opsiAkun' => AkunKas::opsi(),
-            'daftarMitra' => Mitra::query()->orderBy('nama')->pluck('nama', 'id')->all(),
+            'daftarMitra' => Mitra::query()->pemberiKerja()->orderBy('nama')->pluck('nama', 'id')->all(),
             'daftarSpk' => Spk::query()
+                ->where(fn ($q) => $q->whereNull('status_spk')->orWhere('status_spk', '!=', StatusSpk::Dibatalkan->value))
                 ->orderByDesc('tanggal_spk')
                 ->get(['id', 'nomor_spk', 'nama_pekerjaan'])
                 ->mapWithKeys(fn (Spk $s): array => [
@@ -192,19 +192,6 @@ final class CashInController
     private function pastikanBolehInput(): void
     {
         abort_unless((bool) auth()->user()?->bolehInput(), 403);
-    }
-
-    private function tujuanKembali(string $asal): string
-    {
-        if ($asal === 'receipts') {
-            return route('panel.receipts');
-        }
-
-        if (str_starts_with($asal, '/panel/') && ! str_starts_with($asal, '//')) {
-            return url($asal);
-        }
-
-        return route('panel.cash-in.index');
     }
 
     /**

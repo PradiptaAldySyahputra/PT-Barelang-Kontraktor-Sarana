@@ -66,6 +66,7 @@ class UangMasuk extends Model
         return [
             'tanggal' => 'date',
             'jumlah' => 'decimal:2',
+            'spk_id' => 'integer',
             'akun' => AkunKas::class,
             'bukti' => 'array', // JSON array, jumlah file bebas
         ];

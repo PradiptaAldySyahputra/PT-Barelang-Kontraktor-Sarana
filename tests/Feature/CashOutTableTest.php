@@ -101,4 +101,34 @@ class CashOutTableTest extends TestCase
             ->set('cari', 'Pencarian Baru')
             ->assertSet('semua', false);
     }
+
+    public function test_ubah_akun_inline_mengubah_akun(): void
+    {
+        $this->actingAs($this->admin());
+
+        $trx = UangKeluar::factory()->create([
+            'penerima' => 'Toko Semen Super',
+            'akun' => AkunKas::Bank,
+        ]);
+
+        Livewire::test(CashOutTable::class)
+            ->call('ubahAkun', $trx->id, AkunKas::Kas->value);
+
+        $this->assertSame(AkunKas::Kas, $trx->fresh()?->akun);
+    }
+
+    public function test_ubah_akun_inline_menolak_nilai_ilegal(): void
+    {
+        $this->actingAs($this->admin());
+
+        $trx = UangKeluar::factory()->create([
+            'penerima' => 'Jasa Angkut Pasir',
+            'akun' => AkunKas::Bank,
+        ]);
+
+        Livewire::test(CashOutTable::class)
+            ->call('ubahAkun', $trx->id, 'tidak-ada');
+
+        $this->assertSame(AkunKas::Bank, $trx->fresh()?->akun);
+    }
 }

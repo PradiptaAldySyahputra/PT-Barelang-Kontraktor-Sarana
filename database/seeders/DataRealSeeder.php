@@ -15,6 +15,7 @@ use App\Models\Spk;
 use App\Models\UangKeluar;
 use App\Models\UangMasuk;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use OpenSpout\Reader\XLSX\Reader;
 
 /**
@@ -46,7 +47,7 @@ class DataRealSeeder extends Seeder
         $admin ??= Pengguna::factory()->admin()->create([
             'nama' => 'Admin BKS',
             'email' => 'admin@bks.test',
-            'password' => (string) \Illuminate\Support\Str::password(12),
+            'password' => (string) Str::password(12),
         ]);
 
         $this->seedSpk($pln, $admin);
@@ -61,7 +62,12 @@ class DataRealSeeder extends Seeder
     private function seedSpk(Mitra $pln, Pengguna $admin): void
     {
         $path = base_path(self::BASE.'/LIST SPK 2026.xlsx');
-        $reader = new Reader();
+        if (! file_exists($path)) {
+            $this->command->warn('Lewati seed SPK: file LIST SPK 2026.xlsx tidak ditemukan.');
+
+            return;
+        }
+        $reader = new Reader;
         $reader->open($path);
 
         // Kunci = nomor SPK; SPK tanpa nomor disatukan per baris.
@@ -134,7 +140,12 @@ class DataRealSeeder extends Seeder
     private function seedKasBank(): void
     {
         $path = base_path(self::BASE.'/BKS - Format Kas & Bank 2026 (AGUSTUS).xlsx');
-        $reader = new Reader();
+        if (! file_exists($path)) {
+            $this->command->warn('Lewati seed kas/bank: file BKS Format Kas & Bank tidak ditemukan.');
+
+            return;
+        }
+        $reader = new Reader;
         $reader->open($path);
 
         $masuk = 0;

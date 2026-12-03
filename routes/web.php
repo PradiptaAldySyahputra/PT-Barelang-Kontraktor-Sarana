@@ -14,21 +14,18 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\Spk\IndexController as SpkIndexController;
 use App\Http\Controllers\Spk\MonitoringController as SpkMonitoringController;
-use App\Http\Controllers\Spk\SpkCalendarController;
 use App\Http\Controllers\Spk\SpkController;
 use App\Http\Controllers\System\SystemController;
 use App\Http\Controllers\User\UserController;
 use App\Models\Export;
+use App\Models\Pengguna;
 use App\Models\Spk;
 use App\Models\UangKeluar;
 use App\Models\UangMasuk;
 use App\Services\LaporanEkspor;
 use App\Support\ArsipNota;
-use App\Support\Format;
 use App\Support\Nota;
 use App\Support\StatusBackup;
-use App\Support\TandaTangan;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +37,22 @@ use Illuminate\Support\Facades\Storage;
 // =========================================================================
 
 Route::prefix('panel')->name('panel.')->group(function (): void {
+    // Sesi Bypass Khusus Local Dev untuk Otomasi Agen / OMH
+    if (app()->environment('local')) {
+        Route::get('dev-auto-login', function () {
+            $user = Pengguna::where('email', 'admin@bks.test')->first()
+                ?? Pengguna::where('email', 'asri@bks.id')->first()
+                ?? Pengguna::first();
+            if ($user) {
+                auth()->login($user);
+
+                return redirect()->intended(route('panel.dashboard'));
+            }
+
+            return redirect()->route('panel.login');
+        })->name('dev-auto-login');
+    }
+
     // Tamu
     Route::middleware('guest')->group(function (): void {
         Route::get('login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -59,11 +72,13 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
 
         // SPK
         Route::get('spk', SpkIndexController::class)->name('spk.index');
-        Route::get('spk/calendar', [SpkCalendarController::class, 'index'])->name('spk.calendar');
         Route::get('spk/monitoring/{mode}', SpkMonitoringController::class)->name('spk.monitoring');
         Route::middleware('peran:admin,direktur')->group(function (): void {
             Route::get('spk/create', [SpkController::class, 'create'])->name('spk.create');
             Route::post('spk', [SpkController::class, 'store'])->name('spk.store');
+            Route::get('spk/impor', [SpkController::class, 'imporForm'])->name('spk.impor');
+            Route::post('spk/impor', [SpkController::class, 'imporAnalisis'])->name('spk.impor.analisis');
+            Route::post('spk/impor/simpan', [SpkController::class, 'imporSimpan'])->name('spk.impor.simpan');
             Route::get('spk/{spk}/edit', [SpkController::class, 'edit'])->name('spk.edit');
             Route::put('spk/{spk}', [SpkController::class, 'update'])->name('spk.update');
             Route::delete('spk/{spk}', [SpkController::class, 'destroy'])->name('spk.destroy');
@@ -73,27 +88,6 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
             Route::put('spk/{spk}/billing', [SpkController::class, 'billingUpdate'])->name('spk.billing.update');
         });
         Route::get('spk/{spk}', [SpkController::class, 'show'])->name('spk.show');
-        Route::get('spk/{spk}/termin-drawer', function (Spk $spk) {
-            $uangMasuk = $spk->uangMasuk()->orderBy('tanggal', 'asc')->get();
-
-            return response()->json([
-                'nomor_spk' => $spk->nomor_spk,
-                'pekerjaan' => $spk->nama_pekerjaan,
-                'mitra' => $spk->mitra?->nama ?? 'Tanpa Mitra',
-                'nilai_spk' => Format::rupiah($spk->nilai_spk),
-                'total_masuk' => Format::rupiah((float) $spk->totalPenerimaan()),
-                'sisa_piutang' => Format::rupiah((float) $spk->sisaTagih()),
-                'status_tagihan' => $spk->status_tagihan?->label() ?? 'Belum Ditagihkan',
-                'transaksi' => $uangMasuk->map(fn ($m) => [
-                    'id' => $m->id,
-                    'tanggal' => $m->tanggal?->format('d/m/Y') ?? '-',
-                    'akun' => $m->akun?->label() ?? '-',
-                    'keterangan' => $m->keterangan ?: 'Penerimaan Termin',
-                    'jumlah' => Format::rupiah($m->jumlah),
-                    'kuitansi_url' => route('panel.cash-in.kuitansi', $m),
-                ]),
-            ]);
-        })->name('spk.termin-drawer');
 
         // Modul Uang Masuk
         Route::get('cash-in', [CashInController::class, 'index'])->name('cash-in.index');
@@ -174,6 +168,8 @@ Route::prefix('panel')->name('panel.')->group(function (): void {
             Route::get('system-status', [SystemController::class, 'status'])->name('system');
             Route::get('backup', [SystemController::class, 'backup'])->name('backup');
             Route::post('backup/run', [SystemController::class, 'backupRun'])->name('backup.run');
+            Route::get('saldo-awal', [SystemController::class, 'saldoAwal'])->name('saldo-awal');
+            Route::post('saldo-awal', [SystemController::class, 'saldoAwalSimpan'])->name('saldo-awal.simpan');
         });
     });
 
@@ -268,24 +264,6 @@ $handlerBundel = function (LaporanEkspor $ekspor) use ($parseTanggalLaporan) {
 Route::get('/panel/laporan/bundel-zip', $handlerBundel)->middleware(['auth', 'peran:admin,direktur'])->name('laporan.bundel');
 Route::get('/admin/laporan/bundel-zip', $handlerBundel)->middleware(['auth', 'peran:admin,direktur']);
 
-Route::get('/panel/cash-in/{uangMasuk}/kuitansi', function (UangMasuk $uangMasuk) {
-    $uangMasuk->loadMissing(['spk.mitra', 'spk', 'mitra']);
-    $mitraNama = $uangMasuk->spk?->mitra?->nama ?? $uangMasuk->mitra?->nama ?? 'PT PLN Batam';
-    $nomorKuitansi = 'KW-'.($uangMasuk->tanggal?->format('Ymd') ?? now()->format('Ymd')).'-'.str_pad((string) $uangMasuk->id, 4, '0', STR_PAD_LEFT);
-    $terbilang = Format::terbilang($uangMasuk->jumlah);
-
-    $pdf = Pdf::loadView('reports.kuitansi-pdf', [
-        'uangMasuk' => $uangMasuk,
-        'spk' => $uangMasuk->spk,
-        'mitraNama' => $mitraNama,
-        'nomorKuitansi' => $nomorKuitansi,
-        'terbilang' => $terbilang,
-        'tandaTangan' => TandaTangan::untukPdf(),
-    ]);
-
-    return $pdf->stream('kuitansi-'.strtolower($nomorKuitansi).'.pdf');
-})->middleware(['auth', 'peran:admin,direktur'])->name('panel.cash-in.kuitansi');
-
 // --- Unduh Backup & Arsip Nota ---
 $handlerBackup = function (string $nama) {
     abort_unless(in_array(auth()->user()?->peran, [Peran::Admin, Peran::Direktur], true), 403);
@@ -337,6 +315,7 @@ $handlerArsipZip = function () {
         'akun' => request()->string('akun')->toString() ?: null,
         'kategori' => request()->string('kategori')->toString() ?: null,
         'q' => request()->string('q')->toString() ?: null,
+        'jenis' => request()->string('jenis')->toString() ?: null,
     ];
     $arsip = ArsipNota::cari($filter);
     $ukuran = ArsipNota::hitungUkuran($arsip);

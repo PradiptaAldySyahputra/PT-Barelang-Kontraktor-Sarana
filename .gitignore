@@ -36,3 +36,6 @@ Thumbs.db
 # Cache bytecode Python — jangan ikut Git
 __pycache__/
 *.pyc
+
+# Data perusahaan (jangan di-push)
+docs/file bks/

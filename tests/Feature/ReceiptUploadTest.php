@@ -147,7 +147,8 @@ class ReceiptUploadTest extends TestCase
     }
 
     public function test_admin_bisa_unggah_nota_sebagai_uang_masuk(): void
-    {        $admin = $this->admin();
+    {
+        $admin = $this->admin();
         $spk = Spk::factory()->create(['nilai_spk' => 50000000]);
 
         $komponen = Livewire::actingAs($admin)
@@ -234,7 +235,7 @@ class ReceiptUploadTest extends TestCase
         $komponen->set('daftarNota.0.spk_id', $spkBatal->id);
 
         $komponen->call('simpanSemua')
-            ->assertHasErrors(['berkasNota']);
+            ->assertHasErrors(['daftarNota.0.spk_id']);
 
         $this->assertSame(0, UangKeluar::query()->count());
     }

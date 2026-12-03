@@ -11,7 +11,7 @@
 1. **Dashboard admin sederhana dan bersih** — fokus pada angka, tindakan yang perlu ditindaklanjuti, dan tabel.
 2. **Kejelasan data finansial** — biru menjadi aksen antarmuka; hijau/merah hanya untuk makna finansial atau peringatan,
    selalu disertai label teks.
-3. **Navigasi sidebar tetap**, mengikuti modul utama: **Dashboard, Master Data, Transaksi, Laporan**.
+3. **Navigasi sidebar tetap**, mengikuti modul utama: **Dashboard, SPK, Keuangan, Nota & Bukti, Laporan, Mitra**, ditambah grup **Manajemen & Sistem** (Manajemen Akun khusus Direktur; Status & Backup Database).
 4. **Mobile-friendly** untuk halaman input transaksi — Admin sering input dari lokasi pekerjaan.
 5. **Istilah operasional perusahaan** — form memakai istilah sehari-hari (SPK, termin,
    BAST) agar Admin tidak perlu pelatihan kompleks.
@@ -97,8 +97,8 @@ Ekspor tersedia per bagian laporan dalam format CSV, Excel, atau PDF sesuai kebu
 | Input Uang Masuk | Transaksi | Form 2 mode (dari SPK / manual) + upload bukti |
 | Daftar Uang Keluar | Transaksi | Tabel pengeluaran + filter periode/kategori/SPK |
 | Input Uang Keluar | Transaksi | Form pengeluaran + upload bukti |
-| Master Mitra | Master Data | Tabel + form mitra sesuai enum kategori |
-| Kelola Pengguna | Master Data | Akun Admin dan Direktur |
+| Mitra | Mitra | Tabel + form mitra sesuai enum kategori |
+| Manajemen Akun | Manajemen & Sistem | Akun Admin dan Direktur (khusus Direktur) |
 | Laporan | Laporan | Ringkasan, tindakan, transaksi, piutang, SPK, tenggat, kas/bank; ekspor per jenis data |
 
 ## 5. Halaman SPK (Entitas Inti)

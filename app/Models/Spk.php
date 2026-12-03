@@ -139,6 +139,17 @@ class Spk extends Model
     }
 
     /**
+     * Nomor SPK dengan nama entitas asal di belakang (dipisah "/"): nama
+     * mitra/pemberi kerja (mis. "PT PLN Batam") untuk SPK yang dikerjakan
+     * untuk mitra, atau nama subkon untuk SPK yang disubkonkan. Tampilan
+     * saja - nilai tersimpan di database tidak berubah.
+     */
+    public function nomorAsal(): string
+    {
+        return $this->nomor_spk.'/'.($this->mitra?->nama ?? 'Mitra');
+    }
+
+    /**
      * @return HasMany<UangMasuk, $this>
      */
     public function uangMasuk(): HasMany

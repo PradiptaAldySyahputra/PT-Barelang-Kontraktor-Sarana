@@ -197,15 +197,20 @@ class PanelBladeTest extends TestCase
             ->assertSee('Manajemen Akun');
     }
 
-    public function test_menu_sistem_tampil_untuk_admin_dan_direktur(): void
+    public function test_menu_sistem_tampil_untuk_direktur_saja(): void
     {
-        foreach ([$this->admin(), $this->direktur()] as $pengguna) {
-            $this->actingAs($pengguna)
-                ->get('/panel')
-                ->assertOk()
-                ->assertSee('Status Sistem')
-                ->assertSee('Backup Database');
-        }
+        // Status Sistem hanya tampil untuk Direktur (Admin hanya lihat Backup).
+        $this->actingAs($this->admin())
+            ->get('/panel')
+            ->assertOk()
+            ->assertDontSee('Status Sistem')
+            ->assertSee('Backup Database');
+
+        $this->actingAs($this->direktur())
+            ->get('/panel')
+            ->assertOk()
+            ->assertSee('Status Sistem')
+            ->assertSee('Backup Database');
     }
 
     public function test_menu_umum_tampil_untuk_kedua_peran(): void

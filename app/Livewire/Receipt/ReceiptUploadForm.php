@@ -6,6 +6,7 @@ namespace App\Livewire\Receipt;
 
 use App\Enums\AkunKas;
 use App\Enums\KategoriPengeluaran;
+use App\Enums\StatusSpk;
 use App\Jobs\EkstrakNotaOcr;
 use App\Models\Spk;
 use App\Models\UangKeluar;
@@ -362,16 +363,29 @@ final class ReceiptUploadForm extends Component
         }
 
         // SPK Dibatalkan tidak menerima transaksi baru (Rules §5.3).
-        $dibatalkan = Spk::query()
-            ->whereIn('id', collect($this->daftarNota)->pluck('spk_id')->filter())
-            ->get()
-            ->first(fn (Spk $s): bool => $s->status_spk !== null && ! $s->status_spk->bolehTransaksiBaru());
+        $idDibatalkan = collect($this->daftarNota)->pluck('spk_id')->filter()
+            ->unique()->values();
 
-        if ($dibatalkan !== null) {
-            $this->addError('berkasNota', 'SPK '.$dibatalkan->nomor_spk.' berstatus Dibatalkan dan tidak bisa menerima transaksi baru.');
-            $this->sedangMenyimpan = false;
+        if ($idDibatalkan->isNotEmpty()) {
+            $dibatalkan = Spk::query()
+                ->whereIn('id', $idDibatalkan)
+                ->get()
+                ->filter(fn (Spk $s): bool => $s->status_spk !== null && ! $s->status_spk->bolehTransaksiBaru());
 
-            return;
+            if ($dibatalkan->isNotEmpty()) {
+                foreach ($this->daftarNota as $idx => $item) {
+                    if (! empty($item['spk_id']) && $dibatalkan->contains('id', $item['spk_id'])) {
+                        $spk = $dibatalkan->firstWhere('id', $item['spk_id']);
+                        $this->addError(
+                            "daftarNota.$idx.spk_id",
+                            'SPK '.$spk->nomor_spk.' berstatus Dibatalkan dan tidak bisa menerima transaksi baru.'
+                        );
+                    }
+                }
+                $this->sedangMenyimpan = false;
+
+                return;
+            }
         }
 
         // Khusus Uang Masuk terkait SPK: jumlah (termasuk akumulasi beberapa nota untuk SPK yang sama)
@@ -497,6 +511,7 @@ final class ReceiptUploadForm extends Component
             'opsiAkun' => AkunKas::opsi(),
             'opsiKategori' => KategoriPengeluaran::opsi(),
             'daftarSpk' => Spk::query()
+                ->where(fn ($q) => $q->whereNull('status_spk')->orWhere('status_spk', '!=', StatusSpk::Dibatalkan->value))
                 ->orderByDesc('tanggal_spk')
                 ->get(['id', 'nomor_spk', 'nama_pekerjaan'])
                 ->mapWithKeys(fn (Spk $s): array => [$s->id => $s->nomor_spk.' - '.$s->nama_pekerjaan])

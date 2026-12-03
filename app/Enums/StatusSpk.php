@@ -76,6 +76,21 @@ enum StatusSpk: string
     }
 
     /**
+     * Pilihan cepat untuk dropdown ubah status inline — hanya dua tahap yang
+     * paling sering dipakai dari baris tabel. Status lain (termasuk
+     * Dibatalkan) tetap dikelola lewat halaman Ubah Status.
+     *
+     * @return array<string, string>
+     */
+    public static function opsiCepat(): array
+    {
+        return [
+            self::Terbit->value => self::Terbit->label(),
+            self::Selesai->value => self::Selesai->label(),
+        ];
+    }
+
+    /**
      * @return array<string, string>
      */
     public static function opsi(): array
@@ -88,13 +103,17 @@ enum StatusSpk: string
     /**
      * Pilihan untuk PENYARING progres pekerjaan.
      *
-     * "Sudah Ditagihkan" adalah keadaan penagihan, bukan progres pekerjaan,
-     * jadi tidak ditawarkan di sini - tempatnya di penyaring status tagihan.
+     * Sesuai keputusan user, status pekerjaan disederhanakan jadi dua tahap:
+     * Terbit (sedang berjalan) dan Selesai. Keadaan lain (Draft, Berjalan,
+     * Revisi Dokumen, Sudah Ditagihkan) tidak ditawarkan di sini.
      *
      * @return array<string, string>
      */
     public static function opsiProgres(): array
     {
-        return collect(self::opsi())->except(self::SudahDitagihkan->value)->all();
+        return [
+            self::Terbit->value => self::Terbit->label(),
+            self::Selesai->value => self::Selesai->label(),
+        ];
     }
 }

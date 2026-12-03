@@ -84,7 +84,7 @@ app/
 ```
 [Admin Input]
      │
-     ├──► Master Data ──► partner, status, kategori
+     ├──► Mitra ──► partner, status, kategori
      │
      ├──► SPK ──► validasi ──► simpan
      │             └──► (retensi TIDAK dihitung — lihat Rules.md §2)
@@ -621,6 +621,41 @@ chmod +x scripts/pasang-server-kantor.sh
 > loginctl enable-linger $USER
 > ```
 
+### 12.6c Mode Pemeliharaan (Maintenance)
+
+Saat pengembangan/penyesuaian, sistem bisa **ditutup sementara** untuk pengunjung tanpa mengubah kode.
+Laravel menyediakan mode maintenance bawaan; aplikasi memakai view khusus `resources/views/errors/503.blade.php`
+(bergaya TailAdmin) yang otomatis dirender di status 503.
+
+**Menyalakan (dari server):**
+
+```bash
+# Di direktori proyek.
+# --retry: lama jeda detik (browser otomatis muat ulang setelah ini).
+# --secret: token rahasia agar ADMIN masih bisa masuk selama maintenance.
+php artisan down --retry=60 --secret=RAHASIA_PANJANG
+```
+
+- Pengunjung (semua orang kantor) → melihat halaman **Sedang Pemeliharaan**.
+- **Admin** bisa tetap masuk: buka `http://<IP-server>/RAHASIA_PANJANG` → diberi cookie → bisa bebas
+  navigasi seperti biasa. Token harus dirahasiakan (jangan taruh di dokumen publik / chat).
+
+**Memadamkan:**
+
+```bash
+php artisan up
+```
+
+Setelah itu, konfirmasi normal kembali: `curl -I http://127.0.0.1:8233/` → HTTP 200/302 (bukan 503).
+
+**Catatan penting saat maintenance:**
+- Worker OCR `bks-queue` (lihat §12.6a) **tidak ikut berhenti** otomatis. Jika perbaikan menyentuh
+  PHP/kode, restart worker secara manual: `sudo systemctl restart bks-queue`. Setelah `php artisan up`,
+  pastikan worker hidup supaya unggahan nota tidak menggantung di "OCR berjalan".
+- Jika mode maintenance dijalankan untuk migrasi/backup penuh, hentikan pekerjaan antrean dulu
+  (`sudo systemctl stop bks-queue`), lalu nyalakan kembali setelah selesai.
+- `APP_DEBUG` tetap `false` di produksi — halaman 503 ini tampil tanpa detail error.
+
 ### 12.7 Dari PC client
 
 Tidak perlu instal apa pun. Pastikan WiFi/LAN sama → buka browser →
@@ -647,7 +682,7 @@ Tidak perlu instal apa pun. Pastikan WiFi/LAN sama → buka browser →
 | Nota tidak bisa dibuka | Symlink belum dibuat | `php artisan storage:link` |
 | Perubahan tidak muncul | Cache lama | `php artisan config:clear && php artisan config:cache` |
 | Backup tidak jalan | Cron belum didaftarkan | `crontab -e`, cek `schedule:list` |
-| Login gagal terus | Akun nonaktif / lupa password | Reset di Master Data → Pengguna |
+| Login gagal terus | Akun nonaktif / lupa password | Reset di Manajemen Akun |
 
 ---
 

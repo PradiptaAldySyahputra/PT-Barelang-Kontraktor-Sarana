@@ -15,7 +15,6 @@ use App\Livewire\CashOut\CashOutForm;
 use App\Models\Mitra;
 use App\Models\Pengguna;
 use App\Models\Spk;
-use App\Models\UangMasuk;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -125,7 +124,7 @@ class SiklusOperasionalProyekE2ETest extends TestCase
         $this->assertEquals(StatusSpk::Selesai, $spk->status_spk);
         $this->assertEquals(StatusTagihan::SudahDitagihkan, $spk->status_tagihan);
 
-        // Langkah 6: Termin 1 Masuk Rp 40.000.000
+        // Langkah 5: Termin 1 Masuk Rp 40.000.000
         $resMasuk1 = $this->actingAs($admin)->post(route('panel.cash-in.store'), [
             'mode' => 'spk',
             'tanggal' => '2026-11-01',
@@ -142,13 +141,7 @@ class SiklusOperasionalProyekE2ETest extends TestCase
         $this->assertEquals(60000000, $spk->piutang());
         $this->assertEquals(StatusTagihan::MenungguPembayaran, $spk->status_tagihan);
 
-        // Langkah 7: Cetak Kuitansi Resmi Termin 1
-        $uangMasuk1 = UangMasuk::where('spk_id', $spk->id)->firstOrFail();
-        $resKuitansi = $this->actingAs($admin)->get(route('panel.cash-in.kuitansi', $uangMasuk1));
-        $resKuitansi->assertOk();
-        $resKuitansi->assertHeader('content-type', 'application/pdf');
-
-        // Langkah 8: Pelunasan Sisa Termin Rp 60.000.000
+        // Langkah 6: Pelunasan Sisa Termin Rp 60.000.000
         $resMasuk2 = $this->actingAs($admin)->post(route('panel.cash-in.store'), [
             'mode' => 'spk',
             'tanggal' => '2026-11-05',
@@ -160,13 +153,13 @@ class SiklusOperasionalProyekE2ETest extends TestCase
         $resMasuk2->assertSessionHasNoErrors();
         $resMasuk2->assertRedirect();
 
-        // Langkah 9: Verifikasi Status Lunas Otomatis
+        // Langkah 7: Verifikasi Status Lunas Otomatis
         $spk->refresh();
         $this->assertEquals(100000000, $spk->totalPenerimaan());
         $this->assertEquals(0, $spk->piutang());
         $this->assertEquals(StatusTagihan::Dibayar, $spk->status_tagihan);
 
-        // Langkah 10: Uji Proteksi SPK Dibatalkan
+        // Langkah 8: Uji Proteksi SPK Dibatalkan
         $spkBatal = Spk::factory()->create([
             'status_spk' => StatusSpk::Dibatalkan,
             'nilai_spk' => 20000000,

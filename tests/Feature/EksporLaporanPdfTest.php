@@ -8,6 +8,7 @@ use App\Models\Pengguna;
 use App\Models\Spk;
 use App\Models\UangMasuk;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Tests\TestCase;
 
 /**
@@ -74,7 +75,7 @@ class EksporLaporanPdfTest extends TestCase
 
         $respons->assertSuccessful();
 
-        $isi = $respons->getContent();
+        $isi = $this->isiRespons($respons);
 
         /*
          * Setiap berkas PDF diawali penanda "%PDF-" dan diakhiri "%%EOF".
@@ -94,7 +95,7 @@ class EksporLaporanPdfTest extends TestCase
         $respons = $this->actingAs($this->admin)
             ->get(route('laporan.ekspor', ['jenis' => 'spk', 'format' => 'pdf']));
 
-        $isi = $respons->getContent();
+        $isi = $this->isiRespons($respons);
 
         /*
          * Isi PDF termampatkan, jadi teks tidak selalu terbaca langsung.
@@ -117,10 +118,24 @@ class EksporLaporanPdfTest extends TestCase
 
             $this->assertStringStartsWith(
                 '%PDF-',
-                $respons->getContent(),
+                $this->isiRespons($respons),
                 "Laporan jenis '{$jenis}' harus bisa diekspor ke PDF.",
             );
         }
+    }
+
+    /**
+     * Ambil isi respons unduhan (BinaryFileResponse) sebagai string.
+     */
+    private function isiRespons($respons): string
+    {
+        $base = $respons->baseResponse;
+
+        if ($base instanceof BinaryFileResponse) {
+            return (string) file_get_contents($base->getFile()->getPathname());
+        }
+
+        return (string) $base->getContent();
     }
 
     public function test_format_tidak_dikenal_dianggap_csv(): void

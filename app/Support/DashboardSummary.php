@@ -201,7 +201,7 @@ final class DashboardSummary
     private static function spkPrioritas(): array
     {
         return Spk::query()
-            ->with('mitra:id,nama')
+            ->with(['mitra:id,nama', 'subkon:id,nama'])
             ->withSum('uangMasuk as total_masuk', 'jumlah')
             ->where(function ($q): void {
                 $q->where('status_tagihan', '!=', StatusTagihan::Dibayar->value)
@@ -218,6 +218,7 @@ final class DashboardSummary
                 return [
                     'id' => (int) $s->getKey(),
                     'nomor_spk' => $s->nomor_spk,
+                    'nomor_asal' => $s->nomorAsal(),
                     'pekerjaan' => $s->nama_pekerjaan,
                     'mitra' => $s->mitra?->nama ?? '-',
                     'nilai' => (float) $s->nilai_spk,
@@ -391,7 +392,7 @@ final class DashboardSummary
     public static function spkPerluPerhatian(int $batas = 5): array
     {
         return Spk::query()
-            ->with('mitra:id,nama')
+            ->with(['mitra:id,nama', 'subkon:id,nama'])
             ->where(function ($q): void {
                 $q->lewatTenggat()
                     ->orWhere('status_spk', StatusSpk::RevisiDokumen->value)
@@ -409,6 +410,7 @@ final class DashboardSummary
             ->map(static fn (Spk $s): array => [
                 'id' => $s->id,
                 'nomor_spk' => $s->nomor_spk,
+                'nomor_asal' => $s->nomorAsal(),
                 'pekerjaan' => $s->nama_pekerjaan,
                 'mitra' => $s->mitra?->nama ?? '-',
                 'nilai' => (float) $s->nilai_spk,
@@ -515,7 +517,7 @@ final class DashboardSummary
     private static function spkBerjalan(int $batas = 6): array
     {
         return Spk::query()
-            ->with('mitra:id,nama')
+            ->with(['mitra:id,nama', 'subkon:id,nama'])
             ->berjalan()
             ->orderBy('tanggal_akhir')
             ->limit($batas)
@@ -523,6 +525,7 @@ final class DashboardSummary
             ->map(static fn (Spk $s): array => [
                 'id' => $s->id,
                 'nomor_spk' => $s->nomor_spk,
+                'nomor_asal' => $s->nomorAsal(),
                 'pekerjaan' => $s->nama_pekerjaan,
                 'mitra' => $s->mitra?->nama ?? '-',
                 'nilai' => (float) $s->nilai_spk,

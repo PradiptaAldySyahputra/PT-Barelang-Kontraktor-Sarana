@@ -17,7 +17,7 @@ use Illuminate\View\View;
  *
  * Hak akses (Rules.md §4):
  *   - Lihat daftar (`index`) : Admin + Direktur
- *   - Tambah/Ubah/Hapus      : HANYA Admin (`peran:admin` di rute + cek `bolehInput()`)
+ *   - Tambah/Ubah/Hapus      : Admin + Direktur (`peran:admin,direktur` di rute + cek `bolehInput()`)
  */
 final class PartnerController
 {
@@ -58,12 +58,10 @@ final class PartnerController
     {
         abort_unless((bool) auth()->user()?->bolehInput(), 403);
 
-        $asal = $request->string('asal')->toString();
-        $kembali = (str_starts_with($asal, '/panel/') && ! str_starts_with($asal, '//'))
-            ? url($asal)
-            : route('panel.partners.index');
+        $kembali = route('panel.partners.index');
 
         $spkAktif = $mitra->spk()
+            ->with(['mitra:id,nama', 'subkon:id,nama'])
             ->latest('tanggal_spk')
             ->take(10)
             ->get();

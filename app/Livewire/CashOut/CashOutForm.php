@@ -6,6 +6,7 @@ namespace App\Livewire\CashOut;
 
 use App\Enums\AkunKas;
 use App\Enums\KategoriPengeluaran;
+use App\Enums\StatusSpk;
 use App\Models\Spk;
 use App\Models\UangKeluar;
 use App\Services\PembacaNota;
@@ -161,9 +162,6 @@ final class CashOutForm extends Component
         // otomatis tambahkan baris form baru dan isi tiap baris dari hasil crop/baca OCR masing-masing nota!
         if ($jumlahNota > 1 && count($nota) > 1 && $this->recordId === null) {
             $berkasAsli = $this->baris[$kunci]['bukti'] ?? [];
-            if (empty($berkasAsli) && isset($this->unggahan[$kunci])) {
-                $berkasAsli = $this->unggahan[$kunci];
-            }
 
             for ($i = 1; $i < min(count($nota), self::MAKS_BARIS - count($this->baris) + 1); $i++) {
                 $itemNota = $nota[$i] ?? [];
@@ -236,6 +234,12 @@ final class CashOutForm extends Component
         // Angka bertitik ("1.500.000") dinormalisasi dulu supaya lolos `numeric`.
         foreach ($this->baris as $kunci => $r) {
             $this->baris[$kunci]['jumlah'] = Format::bersihkanUang($r['jumlah'] ?? '');
+
+            // Rincian wajib bila kategori "Lainnya" — digabung ke aturan supaya
+            // error tampil bersamaan dengan error lain, bukan terpisah.
+            if (($r['kategori'] ?? null) === KategoriPengeluaran::Lainnya->value) {
+                $aturan["baris.$kunci.detail_kategori"] = ['required', 'string', 'max:255'];
+            }
         }
 
         try {
@@ -254,15 +258,6 @@ final class CashOutForm extends Component
         } catch (Throwable $e) {
             $this->sedangMenyimpan = false;
             throw $e;
-        }
-
-        foreach ($this->baris as $kunci => $r) {
-            if (($r['kategori'] ?? null) === KategoriPengeluaran::Lainnya->value && blank($r['detail_kategori'] ?? null)) {
-                $this->addError("baris.$kunci.detail_kategori", 'Rincian wajib diisi bila kategori "Lainnya".');
-                $this->sedangMenyimpan = false;
-
-                return;
-            }
         }
 
         $tersimpan = DB::transaction(function (): int {
@@ -363,6 +358,7 @@ final class CashOutForm extends Component
         $peringatanSaldoKas = $totalPengeluaranKas > $saldoKasSaatIni;
 
         $spkList = Spk::query()
+            ->where(fn ($q) => $q->whereNull('status_spk')->orWhere('status_spk', '!=', StatusSpk::Dibatalkan->value))
             ->withSum('uangKeluar as total_pengeluaran', 'jumlah')
             ->orderByDesc('tanggal_spk')
             ->get(['id', 'nomor_spk', 'nama_pekerjaan', 'nilai_spk']);

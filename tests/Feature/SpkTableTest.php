@@ -191,6 +191,21 @@ class SpkTableTest extends TestCase
        Filter & kap tampilan
        ===================================================== */
 
+    public function test_baris_menampilkan_sisa_piutang_inline(): void
+    {
+        $spk = Spk::factory()->create([
+            'nomor_spk' => 'SPK-SISA-INLINE',
+            'nilai_spk' => 10_000_000,
+        ]);
+
+        // Tanpa pembayaran, sisa = nilai kontrak penuh.
+        Livewire::actingAs($this->admin())
+            ->test(SpkTable::class)
+            ->assertSee('SPK-SISA-INLINE')
+            ->assertSee('Sisa:')
+            ->assertSee('10.000.000');
+    }
+
     public function test_perubahan_filter_mereset_tampilan_terbatas(): void
     {
         Spk::factory()->count(20)->create();

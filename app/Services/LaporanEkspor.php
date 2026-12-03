@@ -11,16 +11,14 @@ use App\Support\BukuKasBank;
 use App\Support\LaporanData;
 use App\Support\TandaTangan;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Facades\Storage;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\XLSX\Entity\SheetView;
 use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Service untuk memproses ekspor laporan keuangan (CSV, XLSX, PDF).
@@ -35,7 +33,7 @@ class LaporanEkspor
         int $periode = 12,
         ?Carbon $mulai = null,
         ?Carbon $selesai = null,
-    ): StreamedResponse|HttpResponse {
+    ): BinaryFileResponse {
         [$judul, $header, $baris] = $this->siapkanDataEkspor($jenis, $periode, $mulai, $selesai);
 
         $namaFile = str($judul)->slug().'-'.now()->format('Y-m-d');
@@ -48,13 +46,57 @@ class LaporanEkspor
             'xlsx' => 'xlsx',
             default => 'csv',
         };
-        self::catatRiwayatEkspor($jenis, $namaFile.'.'.$ekstensi, count($baris));
 
-        return match ($format) {
-            'pdf' => $this->unduhPdf($judul, $header, $baris, $namaFile, $labelPeriode),
-            'xlsx' => $this->unduhXlsx($judul, $header, $baris, $namaFile),
-            default => $this->unduhCsv($judul, $header, $baris, $namaFile),
+        // Simpan berkas ke disk (agar riwayat ekspor bisa diunduh ulang),
+        // lalu kembalikan respons unduhan dari berkas tersimpan.
+        $path = $this->simpanBerkas($format, $judul, $header, $baris, $namaFile, $labelPeriode);
+
+        self::catatRiwayatEkspor($jenis, basename($path), count($baris), $path);
+
+        $mime = match ($ekstensi) {
+            'pdf' => 'application/pdf',
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            default => 'text/csv; charset=UTF-8',
         };
+
+        return response()->download($path, basename($path), ['Content-Type' => $mime]);
+    }
+
+    /**
+     * Tulis berkas ekspor ke disk local (filament_exports) — kompatibel dengan
+     * rute unduh riwayat (ekspor.unduh) yang membaca via Storage::disk('local').
+     *
+     * @return string path absolut berkas tersimpan
+     */
+    private function simpanBerkas(
+        string $format,
+        string $judul,
+        array $header,
+        array $baris,
+        string $namaFile,
+        string $labelPeriode,
+    ): string {
+        $nama = $namaFile.'.'.match ($format) {
+            'pdf' => 'pdf',
+            'xlsx' => 'xlsx',
+            default => 'csv',
+        };
+        $rel = 'filament_exports/'.$nama;
+        $abs = Storage::disk('local')->path($rel);
+
+        match ($format) {
+            'pdf' => Pdf::loadView('reports.pdf', [
+                'judul' => $judul,
+                'header' => $header,
+                'baris' => $baris,
+                'periode' => $labelPeriode,
+                'tandaTangan' => TandaTangan::untukPdf(),
+            ])->setPaper('a4', 'landscape')->save($abs),
+            'xlsx' => $this->tulisXlsx($abs, $judul, $header, $baris),
+            default => $this->tulisCsv($abs, $judul, $header, $baris),
+        };
+
+        return $abs;
     }
 
     /**
@@ -149,7 +191,7 @@ class LaporanEkspor
                 'Laporan Daftar SPK',
                 ['Nomor SPK', 'Pekerjaan', 'Mitra', 'Tanggal', 'Nilai SPK', 'Sudah Diterima', 'Belum Diterima', 'Status SPK', 'Status Tagihan'],
                 $data['daftarSpk']->map(fn (array $r): array => [
-                    $r['nomor_spk'],
+                    $r['nomor_asal'] ?? $r['nomor_spk'],
                     $r['pekerjaan'],
                     $r['mitra'] ?? '-',
                     $r['tanggal'] ?? 'TANPA SPK',
@@ -163,37 +205,20 @@ class LaporanEkspor
         };
     }
 
-    private function unduhPdf(string $judul, array $header, array $baris, string $namaFile, string $labelPeriode): HttpResponse
+    private function tulisCsv(string $path, string $judul, array $header, array $baris): void
     {
-        return Pdf::loadView('reports.pdf', [
-            'judul' => $judul,
-            'header' => $header,
-            'baris' => $baris,
-            'periode' => $labelPeriode,
-            'tandaTangan' => TandaTangan::untukPdf(),
-        ])->setPaper('a4', 'landscape')->download($namaFile.'.pdf');
-    }
+        $out = fopen($path, 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, [self::amanCsv($judul)], ';');
+        fputcsv($out, ['Dicetak: '.now()->format('d/m/Y H:i')], ';');
+        fputcsv($out, [], ';');
+        fputcsv($out, array_map(self::amanCsv(...), $header), ';');
 
-    private function unduhXlsx(string $judul, array $header, array $baris, string $namaFile): StreamedResponse
-    {
-        $dasar = tempnam(sys_get_temp_dir(), 'laporan');
-        $path = (string) $dasar.'.xlsx';
-        if ($dasar !== false) {
-            @unlink($dasar);
+        foreach ($baris as $r) {
+            fputcsv($out, array_map(self::amanCsv(...), (array) $r), ';');
         }
 
-        $this->tulisXlsx($path, $judul, $header, $baris);
-
-        register_shutdown_function(static function () use ($path): void {
-            @unlink($path);
-        });
-
-        return Response::streamDownload(function () use ($path): void {
-            readfile($path);
-            @unlink($path);
-        }, $namaFile.'.xlsx', [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ]);
+        fclose($out);
     }
 
     /**
@@ -225,7 +250,12 @@ class LaporanEkspor
             $writer->addRow(Row::fromValues(array_map(self::amanCsv(...), array_values((array) $r))));
         }
 
-        $total = self::hitungBarisTotal($header, $baris);
+        // Buku Kas/Bank sudah menyisipkan baris TOTAL manual di akhir — jangan
+        // auto-total ulang bila ada baris berlabel "TOTAL" (hindari ganda).
+        $sudahAdaTotal = collect($baris)->contains(
+            fn (mixed $r): bool => in_array('TOTAL', array_values((array) $r), true)
+        );
+        $total = $sudahAdaTotal ? null : self::hitungBarisTotal($header, $baris);
 
         if ($total !== null) {
             $writer->addRow(Row::fromValues([]));
@@ -242,27 +272,6 @@ class LaporanEkspor
         $writer->addRow(Row::fromValues(['( .................................... )', '', '', '', '( .................................... )']));
 
         $writer->close();
-    }
-
-    private function unduhCsv(string $judul, array $header, array $baris, string $namaFile): StreamedResponse
-    {
-        return Response::streamDownload(function () use ($judul, $header, $baris): void {
-            $out = fopen('php://output', 'w');
-
-            // BOM UTF-8
-            fwrite($out, "\xEF\xBB\xBF");
-
-            fputcsv($out, [self::amanCsv($judul)], ';');
-            fputcsv($out, ['Dicetak: '.now()->format('d/m/Y H:i')], ';');
-            fputcsv($out, [], ';');
-            fputcsv($out, array_map(self::amanCsv(...), $header), ';');
-
-            foreach ($baris as $r) {
-                fputcsv($out, array_map(self::amanCsv(...), (array) $r), ';');
-            }
-
-            fclose($out);
-        }, $namaFile.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     private static function amanCsv(mixed $nilai): mixed
@@ -364,9 +373,11 @@ class LaporanEkspor
         $berkas = [
             '01-Buku-Kas-Operasional.xlsx' => 'buku-kas',
             '02-Buku-Bank-Rekening-Perusahaan.xlsx' => 'buku-bank',
-            '03-Laporan-Piutang-SPK.xlsx' => 'piutang',
-            '04-Laporan-Tenggat-SPK.xlsx' => 'tenggat',
-            '05-Daftar-Seluruh-SPK.xlsx' => 'spk',
+            '03-Laporan-Uang-Masuk-per-Bulan.xlsx' => 'masuk',
+            '04-Laporan-Uang-Keluar-per-Kategori.xlsx' => 'keluar',
+            '05-Laporan-Piutang-SPK.xlsx' => 'piutang',
+            '06-Laporan-Tenggat-SPK.xlsx' => 'tenggat',
+            '07-Daftar-Seluruh-SPK.xlsx' => 'spk',
         ];
 
         $filesToDelete = [];
@@ -417,7 +428,7 @@ class LaporanEkspor
     /**
      * Catat jejak ekspor ke tabel infrastruktur `exports` bila pengguna sedang login.
      */
-    private static function catatRiwayatEkspor(string $jenis, string $namaBerkas, int $jumlahBaris): void
+    private static function catatRiwayatEkspor(string $jenis, string $namaBerkas, int $jumlahBaris, string $path = ''): void
     {
         $userId = Auth::id();
         if (! $userId) {

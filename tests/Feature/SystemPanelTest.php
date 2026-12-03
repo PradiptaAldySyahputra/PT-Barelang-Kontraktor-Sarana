@@ -7,9 +7,7 @@ namespace Tests\Feature;
 use App\Enums\AkunKas;
 use App\Enums\KategoriPengeluaran;
 use App\Enums\Peran;
-use App\Models\Mitra;
 use App\Models\Pengguna;
-use App\Models\Spk;
 use App\Models\UangKeluar;
 use App\Models\UangMasuk;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -229,54 +227,6 @@ class SystemPanelTest extends TestCase
             ->get('/admin/laporan/bundel-zip?periode=12')
             ->assertOk()
             ->assertHeader('content-type', 'application/zip');
-    }
-
-    public function test_cetak_kuitansi_uang_masuk_pdf(): void
-    {
-        $mitra = Mitra::factory()->create(['nama' => 'PT Pelanggan Batam']);
-        $spk = Spk::factory()->create([
-            'mitra_id' => $mitra->id,
-            'nomor_spk' => 'SPK-2026-TEST',
-            'nama_pekerjaan' => 'Pengadaan Kabel BKS',
-            'lokasi' => 'Batam Center',
-            'nilai_spk' => 20_000_000,
-        ]);
-        $uangMasuk = UangMasuk::factory()->create([
-            'spk_id' => $spk->id,
-            'jumlah' => 5_000_000,
-            'akun' => AkunKas::Bank,
-            'keterangan' => 'Pembayaran Termin 1',
-            'tanggal' => '2026-11-10',
-        ]);
-
-        $response = $this->actingAs($this->pengguna(Peran::Admin))
-            ->get(route('panel.cash-in.kuitansi', $uangMasuk));
-
-        $response->assertOk();
-        $response->assertHeader('content-type', 'application/pdf');
-        $this->assertNotEmpty($response->getContent());
-    }
-
-    public function test_api_termin_drawer_spk(): void
-    {
-        $spk = Spk::factory()->create(['nilai_spk' => 15_000_000]);
-        UangMasuk::factory()->create([
-            'spk_id' => $spk->id,
-            'jumlah' => 5_000_000,
-            'akun' => AkunKas::Bank,
-        ]);
-
-        $this->actingAs($this->pengguna(Peran::Direktur))
-            ->get(route('panel.spk.termin-drawer', $spk))
-            ->assertOk()
-            ->assertJsonStructure([
-                'nomor_spk',
-                'pekerjaan',
-                'nilai_spk',
-                'total_masuk',
-                'sisa_piutang',
-                'transaksi',
-            ]);
     }
 
     public function test_unduh_backup_bisa_oleh_admin_dan_direktur(): void

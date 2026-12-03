@@ -21,16 +21,9 @@ class MenuHelper
                     [
                         'name' => 'List SPK',
                         'path' => '/panel/spk',
-                        // anak path yang punya menu sendiri tidak boleh ikut menyorot List SPK
-                        'except' => ['/panel/spk/calendar', '/panel/spk/monitoring'],
+                        // anak monitoring punya submenu sendiri → jangan menyorot List SPK
+                        'except' => ['/panel/spk/monitoring'],
                     ],
-                    ['name' => 'Kalender Tenggat', 'path' => '/panel/spk/calendar'],
-                ],
-            ],
-            [
-                'icon' => 'monitoring',
-                'name' => 'Monitoring SPK',
-                'subItems' => [
                     ['name' => 'Status SPK', 'path' => '/panel/spk/monitoring/status'],
                     ['name' => 'Tagihan SPK', 'path' => '/panel/spk/monitoring/billing'],
                     ['name' => 'Tagihan Selesai SPK', 'path' => '/panel/spk/monitoring/completed'],
@@ -42,6 +35,7 @@ class MenuHelper
                 'subItems' => [
                     ['name' => 'Uang Masuk', 'path' => '/panel/cash-in'],
                     ['name' => 'Uang Keluar', 'path' => '/panel/cash-out'],
+                    ['name' => 'Saldo Awal', 'path' => '/panel/saldo-awal'],
                 ],
             ],
             [
@@ -58,6 +52,11 @@ class MenuHelper
                 'name' => 'Laporan',
                 'path' => '/panel/reports',
             ],
+            [
+                'icon' => 'pages',
+                'name' => 'Mitra',
+                'path' => '/panel/partners',
+            ],
         ];
     }
 
@@ -65,37 +64,31 @@ class MenuHelper
     {
         $pengguna = auth()->user();
         $isDirektur = $pengguna && $pengguna->peran === Peran::Direktur;
-        $isAdmin = $pengguna && $pengguna->peran === Peran::Admin;
 
-        $masterSubItems = [
-            [
-                'name' => 'Mitra',
-                'path' => '/panel/partners',
-            ],
-        ];
+        $items = [];
 
+        // Manajemen Akun: hanya Direktur (admin tidak melihat menu ini).
         if ($isDirektur) {
-            $masterSubItems[] = [
+            $items[] = [
+                'icon' => 'user-profile',
                 'name' => 'Manajemen Akun',
                 'path' => '/panel/users',
             ];
         }
 
-        $items = [
-            [
-                'icon' => 'pages',
-                'name' => 'Master Data',
-                'subItems' => $masterSubItems,
-            ],
+        // Sistem: Status Sistem hanya Direktur (URL tetap bisa diakses Admin),
+        // Backup Database tampil untuk semua peran.
+        $subSistem = [
+            ['name' => 'Backup Database', 'path' => '/panel/backup'],
         ];
+        if ($isDirektur) {
+            array_unshift($subSistem, ['name' => 'Status Sistem', 'path' => '/panel/status']);
+        }
 
         $items[] = [
             'icon' => 'ui-elements',
             'name' => 'Sistem',
-            'subItems' => [
-                ['name' => 'Status Sistem', 'path' => '/panel/status'],
-                ['name' => 'Backup Database', 'path' => '/panel/backup'],
-            ],
+            'subItems' => $subSistem,
         ];
 
         return $items;
@@ -103,23 +96,29 @@ class MenuHelper
 
     public static function getMenuGroups()
     {
-        return [
+        $groups = [
             [
                 'title' => 'Menu Utama',
                 'items' => self::getMainNavItems(),
             ],
-            [
-                'title' => 'Master & Sistem',
-                'items' => self::getOthersItems(),
-            ],
         ];
+
+        $others = self::getOthersItems();
+        if ($others !== []) {
+            $groups[] = [
+                'title' => 'Manajemen & Sistem',
+                'items' => $others,
+            ];
+        }
+
+        return $groups;
     }
 
     /**
      * Apakah menu dengan $path sedang aktif.
      *
      * $except dipakai untuk anak menu yang punya halaman sendiri: misalnya
-     * "List SPK" tidak boleh menyorot saat pengguna berada di kalender/monitoring.
+     * "List SPK" tidak boleh menyorot saat pengguna berada di monitoring.
      *
      * @param  array<int, string>  $except
      */

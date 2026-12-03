@@ -17,8 +17,7 @@ use Livewire\Component;
  *
  * Sama seperti Uang Masuk: total terfilter di atas tabel, filter PERIODE
  * (satu tanggal) + akun + kategori + sumber, dan soft delete yang bisa
- * dipulihkan. Form input dengan OCR nota masih memakai /admin sampai
- * migrasinya selesai (lihat docs/RENCANA-MIGRASI-BLADE.md).
+ * dipulihkan. Form input memakai Blade + Livewire (OCR nota multi-berkas).
  */
 final class CashOutTable extends Component
 {
@@ -88,19 +87,42 @@ final class CashOutTable extends Component
         $this->reset('cari', 'tanggal', 'periode', 'akun', 'kategori', 'sumber', 'terhapus', 'semua');
     }
 
+    public function ubahAkun(int $id, string $akun): void
+    {
+        if (! (bool) auth()->user()?->bolehInput()) {
+            return;
+        }
+
+        if (! array_key_exists($akun, AkunKas::opsi())) {
+            return;
+        }
+
+        $trx = UangKeluar::find($id);
+
+        if (! $trx || $trx->akun?->value === $akun) {
+            return;
+        }
+
+        $trx->update(['akun' => $akun]);
+    }
+
     public function render(): View
     {
         $kueri = $this->kueri();
 
         return view('livewire.cash-out.cash-out-table', [
             'daftar' => (clone $kueri)
-                ->with(['spk:id,nomor_spk'])
-                ->orderBy($this->urut, $this->arah)
+                ->with(['spk:id,nomor_spk,mitra_id,subkon_id,dikerjakan_oleh', 'spk.mitra:id,nama', 'spk.subkon:id,nama'])
+                ->when($this->urut === 'tanggal' && $this->arah === 'desc', fn ($q) => $q->orderByDesc('created_at')->orderByDesc('tanggal'), fn ($q) => $q->orderBy($this->urut, $this->arah))
                 ->when(! $this->semua, fn ($q) => $q->limit(self::BATAS_BARIS))
                 ->get(),
             'ringkas' => [
                 'jumlah' => (clone $kueri)->count(),
                 'total' => (float) (clone $kueri)->sum('jumlah'),
+                'perAkun' => (clone $kueri)
+                    ->selectRaw('akun, SUM(jumlah) as total')
+                    ->groupBy('akun')
+                    ->pluck('total', 'akun'),
             ],
             'opsiAkun' => AkunKas::opsi(),
             'opsiKategori' => KategoriPengeluaran::opsi(),

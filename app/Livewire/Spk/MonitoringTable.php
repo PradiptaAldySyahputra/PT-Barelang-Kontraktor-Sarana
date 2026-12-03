@@ -8,6 +8,7 @@ use App\Enums\StatusAntar;
 use App\Enums\StatusSpk;
 use App\Enums\StatusTagihan;
 use App\Models\Spk;
+use App\Support\NotifikasiOperasional;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
@@ -96,6 +97,72 @@ final class MonitoringTable extends Component
         $this->reset('cari', 'status', 'tagihan', 'antar', 'tanggal', 'periode', 'semua');
     }
 
+    /**
+     * Dropdown ubah cepat: hanya status aman (Terbit/Selesai) yang disimpan
+     * langsung dari baris tabel. Status lain (termasuk Dibatalkan) tetap
+     * dikelola lewat halaman Ubah Status.
+     */
+    public function ubahStatusCepat(int $spkId, string $status): void
+    {
+        if (! (bool) auth()->user()?->bolehInput()) {
+            return;
+        }
+
+        if (! in_array($status, array_keys(StatusSpk::opsiCepat()), true)) {
+            return;
+        }
+
+        $spk = Spk::query()->find($spkId);
+
+        if ($spk === null) {
+            return;
+        }
+
+        // Pekerjaan yang sudah lunas tidak boleh diubah status cepat lewat
+        // tabel (hindari mengubah status SPK yang tagihannya sudah Dibayar).
+        if ($spk->status_tagihan === StatusTagihan::Dibayar) {
+            return;
+        }
+
+        $spk->update(['status_spk' => $status]);
+        NotifikasiOperasional::segarkan();
+    }
+
+    /**
+     * Dropdown ubah cepat tagihan: hanya status penagihan yang aman yang
+     * disimpan langsung dari baris tabel. "Dibayar" hanya boleh kalau
+     * faktanya lunas (sisa piutang 0) — sinkron dengan validasi form billing.
+     */
+    public function ubahTagihanCepat(int $spkId, string $tagihan): void
+    {
+        if (! (bool) auth()->user()?->bolehInput()) {
+            return;
+        }
+
+        if (! in_array($tagihan, array_keys(StatusTagihan::opsiPenagihan()), true)) {
+            return;
+        }
+
+        $spk = Spk::query()->find($spkId);
+
+        if ($spk === null) {
+            return;
+        }
+
+        if ($tagihan === StatusTagihan::Dibayar->value) {
+            if ((float) $spk->nilai_spk <= 0) {
+                return;
+            }
+
+            if ($spk->sisaTagih() > 0.01) {
+                return;
+            }
+        }
+
+        $spk->update(['status_tagihan' => $tagihan]);
+        NotifikasiOperasional::segarkan();
+    }
+
     public function render(): View
     {
         $kueri = $this->kueri();
@@ -111,16 +178,21 @@ final class MonitoringTable extends Component
                 'jumlah' => (clone $kueri)->count(),
             ],
             'opsiStatus' => StatusSpk::opsiProgres(),
+            'opsiStatusCepat' => StatusSpk::opsiCepat(),
             'opsiTagihan' => StatusTagihan::opsiPenagihan(),
+            'opsiTagihanCepat' => StatusTagihan::opsiPenagihan(),
             'opsiStatusAntar' => StatusAntar::opsi(),
             'adaPenyaring' => trim($this->cari) !== '' || $this->status !== '' || $this->tagihan !== ''
                 || $this->antar !== '' || $this->tanggal !== '' || $this->periode !== '',
             'bolehUbah' => (bool) auth()->user()?->bolehInput(),
-            'asal' => match ($this->mode) {
-                'billing' => 'tagihan-spk',
-                'completed' => 'tagihan-selesai',
-                default => 'status-spk',
-            },
+            'daftarTenggat' => Spk::query()
+                ->whereNotNull('tanggal_akhir')
+                ->where('status_spk', '!=', StatusSpk::Dibatalkan->value)
+                ->where(fn ($q) => $q->where('status_spk', '!=', StatusSpk::Selesai->value)->orWhereNull('status_spk'))
+                ->orderBy('tanggal_akhir', 'asc')
+                ->limit(6)
+                ->get(['id', 'nomor_spk', 'nama_pekerjaan', 'tanggal_akhir', 'status_spk']),
+            'asal' => $this->asalKode(),
         ]);
     }
 
@@ -137,21 +209,43 @@ final class MonitoringTable extends Component
     }
 
     /**
+     * Kode asal untuk breadcrumb kembali dari halaman Ubah Status.
+     */
+    private function asalKode(): string
+    {
+        return match ($this->mode) {
+            'billing' => 'tagihan-spk',
+            'completed' => 'tagihan-selesai',
+            default => 'status-spk',
+        };
+    }
+
+    /**
      * @return Builder<Spk>
      */
     private function kueri(): Builder
     {
         return Spk::query()
             ->when($this->mode === 'billing', function (Builder $q): void {
+                // Tagihan aktif: hanya SPK yang BELUM lunas (status_tagihan != Dibayar).
+                // Yang sudah lunas otomatis tampil di tab Tagihan Selesai.
                 $q->where(function (Builder $w): void {
                     $w->where('status_tagihan', '!=', StatusTagihan::Dibayar->value)
                         ->orWhereNull('status_tagihan');
                 });
             })
             ->when($this->mode === 'completed', function (Builder $q): void {
-                // Arsip lunas: pekerjaan sudah selesai DAN tagihannya sudah dibayar.
-                $q->where('status_spk', StatusSpk::Selesai->value)
-                    ->where('status_tagihan', StatusTagihan::Dibayar->value);
+                // Tagihan Selesai: semua SPK yang sudah LUNAS (Dibayar),
+                // apa pun status pekerjaannya — langsung pindah ke sini.
+                $q->where('status_tagihan', StatusTagihan::Dibayar->value);
+            })
+            ->when($this->mode === 'status', function (Builder $q): void {
+                // Status pekerjaan: tampilkan semua KECUALI yang sudah lunas
+                // (lunas sudah pindah ke Tagihan Selesai).
+                $q->where(function (Builder $w): void {
+                    $w->where('status_tagihan', '!=', StatusTagihan::Dibayar->value)
+                        ->orWhereNull('status_tagihan');
+                });
             })
             ->when(trim($this->cari) !== '', function (Builder $q): void {
                 $kata = '%'.trim($this->cari).'%';

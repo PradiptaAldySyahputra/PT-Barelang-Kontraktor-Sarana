@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Enums\AkunKas;
+use App\Models\SaldoAwal;
 use App\Models\UangKeluar;
 use App\Models\UangMasuk;
 use Illuminate\Support\Carbon;
@@ -39,17 +40,26 @@ final class SaldoKas
     {
         $nilai = $akun instanceof AkunKas ? $akun->value : $akun;
 
+        $saldoAwal = SaldoAwal::nominal($nilai);
+        $awalTgl = SaldoAwal::tanggalAcuan($nilai);
+
+        // Jika ada tanggal acuan, transaksi pada/tanggal itu sudah termasuk dalam
+        // saldo awal — hanya pergerakan SETELAH tanggal acuan yang dihitung.
+        $mulai = $awalTgl ? Carbon::parse($awalTgl)->addDay() : null;
+
         $masuk = UangMasuk::query()
             ->where('akun', $nilai)
+            ->when($mulai, fn ($q) => $q->where('tanggal', '>=', $mulai->toDateString()))
             ->when($sampai, fn ($q) => $q->where('tanggal', '<=', $sampai->toDateString()))
             ->sum('jumlah');
 
         $keluar = UangKeluar::query()
             ->where('akun', $nilai)
+            ->when($mulai, fn ($q) => $q->where('tanggal', '>=', $mulai->toDateString()))
             ->when($sampai, fn ($q) => $q->where('tanggal', '<=', $sampai->toDateString()))
             ->sum('jumlah');
 
-        return (float) $masuk - (float) $keluar;
+        return $saldoAwal + (float) $masuk - (float) $keluar;
     }
 
     /**

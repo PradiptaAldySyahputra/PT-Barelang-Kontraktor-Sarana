@@ -112,7 +112,8 @@ final class SpkTable extends Component
 
         return view('livewire.spk.spk-table', [
             'daftar' => (clone $kueri)
-                ->orderBy($this->urut, $this->arah)
+                ->withSum('uangMasuk as total_masuk', 'jumlah')
+                ->when($this->urut === 'tanggal_spk' && $this->arah === 'desc', fn ($q) => $q->orderByDesc('created_at')->orderByDesc('tanggal_spk'), fn ($q) => $q->orderBy($this->urut, $this->arah))
                 ->when(! $this->semua, fn ($q) => $q->limit(self::BATAS_BARIS))
                 ->get(),
             // Jumlah mengikuti penyaring yang sedang aktif - angka di atas

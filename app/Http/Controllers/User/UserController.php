@@ -77,10 +77,7 @@ final class UserController
     {
         $this->pastikanDirektur();
 
-        $asal = $request->string('asal')->toString();
-        $kembali = (str_starts_with($asal, '/panel/') && ! str_starts_with($asal, '//'))
-            ? url($asal)
-            : route('panel.users.index');
+        $kembali = route('panel.users.index');
 
         return view('users.form', [
             'judul' => 'Ubah Pengguna',

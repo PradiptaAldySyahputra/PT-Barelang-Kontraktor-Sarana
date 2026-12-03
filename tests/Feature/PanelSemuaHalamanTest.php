@@ -74,7 +74,6 @@ final class PanelSemuaHalamanTest extends TestCase
         $halamanAdmin = [
             '/panel',
             '/panel/spk',
-            '/panel/spk/calendar',
             '/panel/spk/create',
             '/panel/spk/'.$this->spk->id,
             '/panel/spk/'.$this->spk->id.'/edit',
@@ -122,7 +121,6 @@ final class PanelSemuaHalamanTest extends TestCase
         $halamanDirektur = [
             '/panel',
             '/panel/spk',
-            '/panel/spk/calendar',
             '/panel/spk/'.$this->spk->id,
             '/panel/spk/monitoring/status',
             '/panel/spk/monitoring/billing',

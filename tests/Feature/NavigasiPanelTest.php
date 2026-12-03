@@ -157,14 +157,9 @@ final class NavigasiPanelTest extends TestCase
             $peta = $this->statusSidebar($html);
 
             $this->assertSame('1', $peta['List SPK'] ?? null, "List SPK harus menyala di {$url}");
-            $this->assertSame('0', $peta['Kalender Tenggat'] ?? null, "Kalender tidak boleh menyala di {$url}");
             $this->assertStringContainsString('data-menu="SPK"', $html);
             $this->assertStringContainsString('data-terbuka="1"', $html, "Grup SPK harus terbuka di {$url}");
         }
-
-        $kalender = $this->statusSidebar($this->html(route('panel.spk.calendar')));
-        $this->assertSame('1', $kalender['Kalender Tenggat'] ?? null);
-        $this->assertSame('0', $kalender['List SPK'] ?? null);
     }
 
     public function test_halaman_monitoring_menyorot_item_monitoring_yang_tepat(): void
@@ -212,14 +207,14 @@ final class NavigasiPanelTest extends TestCase
     {
         $harapan = [
             [route('panel.spk.index'), 'SPK', route('panel.spk.index')],
-            [route('panel.spk.monitoring', 'status'), 'Monitoring SPK', route('panel.spk.monitoring', 'status')],
-            [route('panel.spk.monitoring', 'billing'), 'Monitoring SPK', route('panel.spk.monitoring', 'status')],
-            [route('panel.spk.monitoring', 'completed'), 'Monitoring SPK', route('panel.spk.monitoring', 'status')],
+            [route('panel.spk.monitoring', 'status'), 'SPK', route('panel.spk.monitoring', 'status')],
+            [route('panel.spk.monitoring', 'billing'), 'SPK', route('panel.spk.monitoring', 'status')],
+            [route('panel.spk.monitoring', 'completed'), 'SPK', route('panel.spk.monitoring', 'status')],
             [route('panel.cash-in.index'), 'Keuangan', route('panel.cash-in.index')],
             [route('panel.cash-out.index'), 'Keuangan', route('panel.cash-in.index')],
             [route('panel.receipts'), 'Nota & Bukti', route('panel.receipts')],
             [route('panel.receipts.upload'), 'Nota & Bukti', route('panel.receipts')],
-            [route('panel.partners.index'), 'Master Data', route('panel.partners.index')],
+            [route('panel.partners.index'), 'Mitra', route('panel.partners.index')],
             [route('panel.users.index'), 'Pengguna', route('panel.users.index')],
             [route('panel.status'), 'Sistem', route('panel.status')],
             [route('panel.backup'), 'Sistem', route('panel.status')],
@@ -260,7 +255,6 @@ final class NavigasiPanelTest extends TestCase
     {
         $halaman = [
             route('panel.spk.index'),
-            route('panel.spk.calendar'),
             route('panel.spk.monitoring', 'status'),
             route('panel.spk.monitoring', 'billing'),
             route('panel.spk.monitoring', 'completed'),
@@ -330,7 +324,6 @@ final class NavigasiPanelTest extends TestCase
         foreach ([
             '/panel',
             route('panel.spk.index'),
-            route('panel.spk.calendar'),
             route('panel.spk.monitoring', 'status'),
             route('panel.spk.monitoring', 'billing'),
             route('panel.spk.monitoring', 'completed'),
@@ -381,11 +374,6 @@ final class NavigasiPanelTest extends TestCase
             route('panel.spk.status', ['spk' => $this->spk, 'asal' => 'tagihan-spk'])
         ));
         $this->assertSame(route('panel.spk.monitoring', 'billing'), $dariTagihan);
-
-        $dariKalender = $this->kembaliUrl($this->html(
-            route('panel.spk.show', ['spk' => $this->spk, 'asal' => 'calendar'])
-        ));
-        $this->assertSame(route('panel.spk.calendar'), $dariKalender);
 
         $unggah = $this->kembaliUrl($this->html(route('panel.receipts.upload')));
         $this->assertSame(route('panel.receipts'), $unggah);

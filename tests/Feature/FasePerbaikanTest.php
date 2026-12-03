@@ -116,27 +116,6 @@ class FasePerbaikanTest extends TestCase
         $this->assertSame(0, DB::table('sessions')->where('id', 'sesi-uji-2')->count());
     }
 
-    public function test_kalender_mendukung_filter_satu_tanggal(): void
-    {
-        $pada = Spk::factory()->create([
-            'nama_pekerjaan' => 'Pekerjaan Tanggal Uji',
-            'tanggal_akhir' => '2026-12-15',
-            'status_spk' => StatusSpk::Berjalan,
-        ]);
-
-        Spk::factory()->create([
-            'nama_pekerjaan' => 'Pekerjaan Hari Lain',
-            'tanggal_akhir' => '2026-12-20',
-            'status_spk' => StatusSpk::Berjalan,
-        ]);
-
-        $this->actingAs($this->admin())
-            ->get('/panel/spk/calendar?tanggal=2026-12-15')
-            ->assertOk()
-            ->assertSee('Pekerjaan Tanggal Uji')
-            ->assertDontSee('Pekerjaan Hari Lain');
-    }
-
     public function test_perintah_verifikasi_backup_memeriksa_zip_terbaru(): void
     {
         $dir = storage_path('app/backup');

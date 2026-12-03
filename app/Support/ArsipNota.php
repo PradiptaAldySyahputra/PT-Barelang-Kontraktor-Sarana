@@ -45,51 +45,59 @@ final class ArsipNota
         $akun = $filter['akun'] ?? null;
         $kategori = $filter['kategori'] ?? null;
         $q = $filter['q'] ?? null;
+        $jenis = $filter['jenis'] ?? null;
+        $jenisSlug = match ($jenis) {
+            'Uang Masuk' => 'masuk',
+            'Uang Keluar' => 'keluar',
+            default => $jenis,
+        };
 
         // Uang keluar
-        UangKeluar::query()
-            ->with('spk:id,nomor_spk')
-            ->when($awal, fn ($query) => $query->where('tanggal', '>=', $awal->toDateString()))
-            ->when($akhir, fn ($query) => $query->where('tanggal', '<=', $akhir->toDateString()))
-            ->when($akun, fn ($query) => $query->where('akun', $akun))
-            ->when($kategori, fn ($query) => $query->where('kategori', $kategori))
-            ->when($q, function ($query) use ($q): void {
-                $query->where(function ($sub) use ($q): void {
-                    $sub->where('penerima', 'like', "%{$q}%")
-                        ->orWhere('keterangan', 'like', "%{$q}%");
-                });
-            })
-            ->whereNotNull('bukti')
-            ->orderByDesc('tanggal')
-            ->get()
-            ->each(function (UangKeluar $r) use ($hasil): void {
-                $daftarBukti = array_values(array_filter((array) ($r->bukti ?? [])));
-                // Jika memiliki potongan crop spesifik, prioritaskan potongan tersebut agar tidak duplikat dengan berkas master
-                $adaPotongan = collect($daftarBukti)->contains(fn ($p) => str_starts_with((string) $p, 'uang_keluar/potongan/'));
-                if ($adaPotongan) {
-                    $daftarBukti = array_values(array_filter($daftarBukti, fn ($p) => str_starts_with((string) $p, 'uang_keluar/potongan/')));
-                }
+        if ($jenisSlug !== 'masuk') {
+            UangKeluar::query()
+                ->with('spk:id,nomor_spk')
+                ->when($awal, fn ($query) => $query->where('tanggal', '>=', $awal->toDateString()))
+                ->when($akhir, fn ($query) => $query->where('tanggal', '<=', $akhir->toDateString()))
+                ->when($akun, fn ($query) => $query->where('akun', $akun))
+                ->when($kategori, fn ($query) => $query->where('kategori', $kategori))
+                ->when($q, function ($query) use ($q): void {
+                    $query->where(function ($sub) use ($q): void {
+                        $sub->where('penerima', 'like', "%{$q}%")
+                            ->orWhere('keterangan', 'like', "%{$q}%");
+                    });
+                })
+                ->whereNotNull('bukti')
+                ->orderByDesc('tanggal')
+                ->get()
+                ->each(function (UangKeluar $r) use ($hasil): void {
+                    $daftarBukti = array_values(array_filter((array) ($r->bukti ?? [])));
+                    // Jika memiliki potongan crop spesifik, prioritaskan potongan tersebut agar tidak duplikat dengan berkas master
+                    $adaPotongan = collect($daftarBukti)->contains(fn ($p) => str_starts_with((string) $p, 'uang_keluar/potongan/'));
+                    if ($adaPotongan) {
+                        $daftarBukti = array_values(array_filter($daftarBukti, fn ($p) => str_starts_with((string) $p, 'uang_keluar/potongan/')));
+                    }
 
-                foreach ($daftarBukti as $path) {
-                    $hasil->push(self::baris(
-                        'Uang Keluar',
-                        $r->tanggal,
-                        $r->akun instanceof AkunKas ? $r->akun->value : $r->akun,
-                        $r->kategori instanceof KategoriPengeluaran ? $r->kategori->label() : $r->kategori,
-                        $r->penerima,
-                        $r->keterangan,
-                        (string) $path,
-                        $r->id,
-                        route('panel.cash-out.edit', ['uangKeluar' => $r, 'asal' => 'receipts']),
-                        $r->spk?->nomor_spk,
-                        $r->jumlah,
-                    ));
-                }
-            });
+                    foreach ($daftarBukti as $path) {
+                        $hasil->push(self::baris(
+                            'Uang Keluar',
+                            $r->tanggal,
+                            $r->akun instanceof AkunKas ? $r->akun->value : $r->akun,
+                            $r->kategori instanceof KategoriPengeluaran ? $r->kategori->label() : $r->kategori,
+                            $r->penerima,
+                            $r->keterangan,
+                            (string) $path,
+                            $r->id,
+                            route('panel.cash-out.edit', ['uangKeluar' => $r, 'asal' => 'receipts']),
+                            $r->spk?->nomor_spk,
+                            $r->jumlah,
+                        ));
+                    }
+                });
+        }
 
         // Uang masuk (hanya disertakan jika filter kategori pengeluaran tidak sedang aktif,
         // karena Uang Masuk tidak memiliki kategori pengeluaran)
-        if (! filled($kategori)) {
+        if (! filled($kategori) && $jenisSlug !== 'keluar') {
             UangMasuk::query()
                 ->with(['spk:id,nomor_spk,mitra_id', 'spk.mitra:id,nama', 'mitra:id,nama'])
                 ->when($awal, fn ($query) => $query->where('tanggal', '>=', $awal->toDateString()))

@@ -92,8 +92,8 @@ t   dikaitkan ke SPK tertentu (laba-rugi TIDAK dihitung — lihat §2).
     3 baris terpisah). Risiko ini sudah dibuktikan dengan uji di MariaDB — lihat `Schema.md` §8.
 12. **Setiap transaksi sebaiknya memiliki bukti** — tidak wajib, tapi UI harus mendorong user.
     **Jumlah file bebas** (disimpan sebagai JSON array di kolom `bukti`).
-13. **Kolom keterangan tersedia pada `uang_masuk` dan `uang_keluar`.**
-    > 📌 Pada tabel `spk`, kolom `keterangan` **dihapus** sesuai keputusan user.
+13. **Kolom keterangan tersedia pada `uang_masuk` dan `uang_keluar` (dan pada `spk` sebagai alasan pembatalan).**
+    > 📌 Pada tabel `spk`, kolom `keterangan` **dipakai sebagai alasan pembatalan**: wajib terisi saat status diubah menjadi `Dibatalkan` (validasi `required_if:status_spk,Dibatalkan`).
 
 14. **⭐ `status_tagihan` DISINKRONKAN OTOMATIS dari pembayaran nyata.**
     Diatur oleh `SinkronStatusTagihanObserver` (dipasang di model `UangMasuk`).
@@ -321,7 +321,7 @@ Karena sistem berjalan **lokal** di jaringan kantor (lihat `Architecture.md` §7
 | 1 | **Pilihan deployment:** lokal | ✅ **Lokal** — PC Direktur server, PC Admin client. **PC boleh dipakai kerja lain** |
 | 2 | **Formula** retensi & estimasi profit | ❌ **Tidak dipakai** — retensi & laba-rugi dihapus (lihat §2). Sistem murni mencatat |
 | 3 | **Status kanonis** SPK & tagihan | ✅ Sudah dikunci (§3) |
-| 4 | **Kolom `keterangan` pada SPK** | ✅ **Dihapus** |
+| 4 | **Kolom `keterangan` pada SPK** | ✅ **Dipakai sebagai alasan pembatalan** (wajib saat `Dibatalkan`) |
 | 5 | **Audit log** | ✅ **Dihapus** (menyimpang dari SRS NFR-SEC-004) |
 | 6 | **Jumlah file bukti** | ✅ **Bebas** (JSON array) |
 | 7 | **Upload dokumen SPK** (BAST, kuitansi, scan) | ✅ **SELESAI** 29 Sep 2026 — kolom `spk.dokumen` (JSON), banyak berkas per SPK |

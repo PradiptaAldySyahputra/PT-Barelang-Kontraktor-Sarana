@@ -83,22 +83,45 @@ final class CashInTable extends Component
         $this->reset('cari', 'tanggal', 'periode', 'akun', 'sumber', 'terhapus', 'semua');
     }
 
+    public function ubahAkun(int $id, string $akun): void
+    {
+        if (! (bool) auth()->user()?->bolehInput()) {
+            return;
+        }
+
+        if (! array_key_exists($akun, AkunKas::opsi())) {
+            return;
+        }
+
+        $trx = UangMasuk::find($id);
+
+        if (! $trx || $trx->akun?->value === $akun) {
+            return;
+        }
+
+        $trx->update(['akun' => $akun]);
+    }
+
     public function render(): View
     {
         $kueri = $this->kueri();
 
         return view('livewire.cash-in.cash-in-table', [
             'daftar' => (clone $kueri)
-                ->with(['spk:id,nomor_spk,nama_pekerjaan', 'mitra:id,nama'])
-                ->orderBy($this->urut, $this->arah)
+                ->with(['spk:id,nomor_spk,nama_pekerjaan,mitra_id,subkon_id,dikerjakan_oleh', 'spk.mitra:id,nama', 'spk.subkon:id,nama', 'mitra:id,nama'])
+                ->when($this->urut === 'tanggal' && $this->arah === 'desc', fn ($q) => $q->orderByDesc('created_at')->orderByDesc('tanggal'), fn ($q) => $q->orderBy($this->urut, $this->arah))
                 ->when(! $this->semua, fn ($q) => $q->limit(self::BATAS_BARIS))
                 ->get(),
             'ringkas' => [
                 'jumlah' => (clone $kueri)->count(),
                 'total' => (float) (clone $kueri)->sum('jumlah'),
+                'perAkun' => (clone $kueri)
+                    ->selectRaw('akun, SUM(jumlah) as total')
+                    ->groupBy('akun')
+                    ->pluck('total', 'akun'),
             ],
             'opsiAkun' => AkunKas::opsi(),
-            'daftarMitra' => Mitra::query()->orderBy('nama')->pluck('nama', 'id')->all(),
+            'daftarMitra' => Mitra::query()->pemberiKerja()->orderBy('nama')->pluck('nama', 'id')->all(),
             'adaPenyaring' => $this->adaPenyaring(),
             'bolehUbah' => (bool) auth()->user()?->bolehInput(),
         ]);

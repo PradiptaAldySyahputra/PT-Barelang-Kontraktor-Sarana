@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Enums\AkunKas;
+use App\Models\SaldoAwal;
 use App\Models\UangKeluar;
 use App\Models\UangMasuk;
 use Illuminate\Support\Carbon;
@@ -46,16 +47,24 @@ final class BukuKasBank
         $enum = $akun instanceof AkunKas ? $akun : AkunKas::from($akun);
 
         // Saldo AWAL = posisi sebelum periode (semua transaksi sebelum $awal).
-        $saldoAwal = $awal !== null
-            ? SaldoKas::saldo($enum, $awal->copy()->subDay())
-            : 0.0;
+        // Untuk periode "Semua" ($awal null): pakai nominal saldo awal dari tabel.
+        // Bila saldo awal punya tanggal acuan, transaksi pada/sebelum acuan sudah
+        // termasuk saldo awal → buku hanya menampilkan transaksi SETELAH acuan.
+        if ($awal !== null) {
+            $saldoAwal = SaldoKas::saldo($enum, $awal->copy()->subDay());
+            $filterMulai = $awal;
+        } else {
+            $saldoAwal = SaldoAwal::nominal($nilai);
+            $awalTgl = SaldoAwal::tanggalAcuan($nilai);
+            $filterMulai = $awalTgl ? Carbon::parse($awalTgl)->addDay() : null;
+        }
 
         $baris = [];
 
         foreach (UangMasuk::query()
             ->select(['id', 'tanggal', 'nomor_spk', 'keterangan', 'nama_pekerjaan', 'jumlah'])
             ->where('akun', $nilai)
-            ->when($awal, fn ($q) => $q->where('tanggal', '>=', $awal->toDateString()))
+            ->when($filterMulai, fn ($q) => $q->where('tanggal', '>=', $filterMulai->toDateString()))
             ->when($akhir, fn ($q) => $q->where('tanggal', '<=', $akhir->toDateString()))
             ->cursor() as $r) {
             $baris[] = [
@@ -72,7 +81,7 @@ final class BukuKasBank
         foreach (UangKeluar::query()
             ->select(['id', 'tanggal', 'keterangan', 'penerima', 'jumlah'])
             ->where('akun', $nilai)
-            ->when($awal, fn ($q) => $q->where('tanggal', '>=', $awal->toDateString()))
+            ->when($filterMulai, fn ($q) => $q->where('tanggal', '>=', $filterMulai->toDateString()))
             ->when($akhir, fn ($q) => $q->where('tanggal', '<=', $akhir->toDateString()))
             ->cursor() as $r) {
             $baris[] = [

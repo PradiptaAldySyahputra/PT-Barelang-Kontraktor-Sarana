@@ -92,6 +92,14 @@ class EnumTest extends TestCase
         $this->assertArrayNotHasKey('revisi_dokumen', StatusTagihan::opsiPenagihan());
     }
 
+    public function test_opsi_cepat_status_spk_hanya_terbit_dan_selesai(): void
+    {
+        $this->assertSame([
+            'terbit' => 'Terbit',
+            'selesai' => 'Selesai',
+        ], StatusSpk::opsiCepat());
+    }
+
     // StatusTagihan
 
     public function test_status_tagihan_punya_lima_nilai(): void

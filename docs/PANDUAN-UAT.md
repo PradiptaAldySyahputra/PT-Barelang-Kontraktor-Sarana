@@ -28,7 +28,7 @@ Instruksi: Masuk sebagai **Admin** (`admin@bks.test`).
 | No | Aktivitas / Langkah Pengujian | Hasil yang Diharapkan | Status (✓ / ✗) | Catatan / Masukan User |
 |:--:|:------------------------------|:----------------------|:--------------:|:-----------------------|
 | **1.1** | **Login & Dashboard Operasional**<br>Buka `/panel/login`, masukkan kredensial Admin. | Masuk ke dashboard operasional, logo BKS tampil proporsional di sidebar, kartu mutasi hari ini tampil. | [ ] | |
-| **1.2** | **Tambah Mitra Rekanan Baru**<br>Buka menu *Master Data → Mitra*, klik *Tambah Mitra*. | Form terbuka, simpan data rekanan PLN / Subkon baru, data langsung tampil di tabel mitra. | [ ] | |
+| **1.2** | **Tambah Mitra Rekanan Baru**<br>Buka menu *Mitra*, klik *Tambah Mitra*. | Form terbuka, simpan data rekanan PLN / Subkon baru, data langsung tampil di tabel mitra. | [ ] | |
 | **1.3** | **Pendaftaran SPK Baru**<br>Buka menu *SPK → List SPK*, klik *SPK Baru*. | Form pendaftaran terbuka. Dropdown mitra responsif. Ketik nilai kontrak (misal: `100.000.000`), simpan data. | [ ] | |
 | **1.4** | **Pencarian & Pratinjau Detail SPK**<br>Gunakan filter pencarian nomor SPK di tabel, klik nomor SPK. | Halaman detail terbuka, tombol *Cetak BAST* tersedia, breadcrumb menunjukkan `SPK > Detail SPK`. | [ ] | |
 | **1.5** | **Unggah Scan PDF Nota Tumpuk (OCR)**<br>Buka menu *Nota & Bukti → Unggah & Ekstraksi Nota*, unggah berkas PDF nota multi-halaman. | Berkas dipecah otomatis menjadi N kartu nota. Tiap kartu memiliki pratinjau gambar, input nominal, tanggal, dan cari SPK. | [ ] | |
@@ -53,7 +53,7 @@ Instruksi: Logout, lalu masuk sebagai **Direktur** (`direktur@bks.test`).
 | **2.5** | **Cetak Dokumen BAST Resmi**<br>Buka salah satu detail SPK yang selesai, klik *Cetak BAST*. | Unduhan berkas PDF resmi Berita Acara Serah Terima A4 ber-KOP BKS dengan klausul serah terima fisik. | [ ] | |
 | **2.6** | **Unduh Laporan Keuangan Format Perusahaan**<br>Buka menu *Laporan*, unduh spreadsheet *Buku Kas* atau *Buku Bank* (`.xlsx`). | Format kolom Excel persis arsip kantor (`TANGGAL, REF, KETERANGAN, PEMASUKAN, PENGELUARAN, SALDO`) ber-KOP formal. | [ ] | |
 | **2.7** | **Unduh Bundel Seluruh Laporan (ZIP)**<br>Klik tombol *Unduh Bundel Laporan (ZIP)*. | Berkas ZIP terunduh berisi 5 spreadsheet laporan terstruktur periode berjalan. | [ ] | |
-| **2.8** | **Manajemen Akun Pengguna & Reset Password Staf**<br>Buka menu *Master Data → Manajemen Akun* (`/panel/users`). | Daftar akun staf tampil, Direktur dapat menambah pengguna baru, menonaktifkan akun staf yang mutasi, serta mereset kata sandi staf yang lupa password dengan pemutusan sesi otomatis. | [ ] | |
+| **2.8** | **Manajemen Akun Pengguna & Reset Password Staf**<br>Buka menu *Manajemen Akun* (`/panel/users`). | Daftar akun staf tampil, Direktur dapat menambah pengguna baru, menonaktifkan akun staf yang mutasi, serta mereset kata sandi staf yang lupa password dengan pemutusan sesi otomatis. | [ ] | |
 | **2.9** | **Cadangan Basis Data (Backup)**<br>Buka menu *Sistem → Backup Database*, klik *Buat Backup Sekarang*. | Berkas cadangan `.zip` (berisi `.sql`) terbuat dan dapat diunduh langsung untuk arsip keamanan luar PC. | [ ] | |
 
 ---

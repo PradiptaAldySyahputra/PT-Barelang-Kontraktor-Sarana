@@ -7,10 +7,12 @@ namespace App\Http\Controllers\System;
 use App\Enums\AkunKas;
 use App\Enums\KategoriPengeluaran;
 use App\Enums\Peran;
+use App\Models\SaldoAwal;
 use App\Models\UangKeluar;
 use App\Models\UangMasuk;
 use App\Support\ArsipNota;
 use App\Support\RiwayatEkspor;
+use App\Support\SaldoKas;
 use App\Support\StatusBackup;
 use App\Support\StatusSistem;
 use Illuminate\Http\RedirectResponse;
@@ -70,11 +72,18 @@ final class SystemController
         $perHalaman = 50;
         $daftar = $semua ? $semuaArsip : $semuaArsip->take($perHalaman)->values();
 
+        // Group per transaksi (jenis+id) agar beberapa berkas milik transaksi yang
+        // sama tampil dalam satu baris, bukan jadi baris duplikat.
+        $grupArsip = $daftar->groupBy(fn (array $b): string => $b['jenis'].':'.($b['model_id'] ?? uniqid()))->values();
+        $grupSemua = $semuaArsip->groupBy(fn (array $b): string => $b['jenis'].':'.($b['model_id'] ?? uniqid()))->values();
+
         return view('system.receipts', [
             'judul' => 'Arsip Nota',
             'keterangan' => 'Semua berkas bukti uang masuk & uang keluar',
             'arsip' => $daftar,
             'semuaArsip' => $semuaArsip,
+            'grupArsip' => $grupArsip,
+            'grupSemua' => $grupSemua,
             'semua' => $semua,
             'batas' => $perHalaman,
             'opsiAkun' => AkunKas::opsi(),
@@ -181,6 +190,63 @@ final class SystemController
                     ? $keluaran
                     : ($exit === 0 ? 'Berkas backup dibuat.' : 'Backup gagal. Periksa konfigurasi database & mysqldump.'),
             );
+    }
+
+    /**
+     * Halaman atur saldo awal / penyesuaian kas & bank.
+     */
+    public function saldoAwal(): View
+    {
+        $this->pastikanAdmin();
+
+        $saldo = [];
+
+        foreach (AkunKas::cases() as $akun) {
+            $row = SaldoAwal::firstOrCreate(['akun' => $akun->value], ['nominal' => 0]);
+
+            $saldo[$akun->value] = [
+                'label' => $akun->label(),
+                'nominal' => $row->nominal,
+                'tanggal' => $row->tanggal,
+                'keterangan' => $row->keterangan,
+                'saldo_berjalan' => SaldoKas::saldo($akun),
+            ];
+        }
+
+        return view('system.saldo-awal', [
+            'judul' => 'Saldo Awal',
+            'keterangan' => 'Atur nominal awal / penyesuaian saldo kas & bank',
+            'saldo' => $saldo,
+        ]);
+    }
+
+    /**
+     * Simpan saldo awal kas & bank.
+     */
+    public function saldoAwalSimpan(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'kas' => ['required', 'numeric'],
+            'bank' => ['required', 'numeric'],
+            'tanggal_kas' => ['nullable', 'date', 'before_or_equal:today'],
+            'tanggal_bank' => ['nullable', 'date', 'before_or_equal:today'],
+            'keterangan_kas' => ['nullable', 'string', 'max:255'],
+            'keterangan_bank' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        SaldoAwal::updateOrCreate(['akun' => AkunKas::Kas->value], [
+            'nominal' => $validated['kas'],
+            'tanggal' => $validated['tanggal_kas'] ?? null,
+            'keterangan' => $validated['keterangan_kas'] ?? null,
+        ]);
+
+        SaldoAwal::updateOrCreate(['akun' => AkunKas::Bank->value], [
+            'nominal' => $validated['bank'],
+            'tanggal' => $validated['tanggal_bank'] ?? null,
+            'keterangan' => $validated['keterangan_bank'] ?? null,
+        ]);
+
+        return back()->with('sukses', 'Saldo awal kas & bank diperbarui.');
     }
 
     private function pastikanAdmin(): void

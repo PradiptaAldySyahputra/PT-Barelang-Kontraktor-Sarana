@@ -33,10 +33,10 @@
 | **Direktur** | `direktur@bks.test` | dibuat saat instalasi (`php artisan app:buat-admin --direktur`) |
 
 > 🔴 **WAJIB diganti sebelum dipakai sungguhan.** Kata sandi dapat diganti mandiri lewat menu
-> **Profil Saya**, atau direset oleh Direktur lewat **Master Data → Manajemen Akun**.
+> **Profil Saya**, atau direset oleh Direktur lewat **Manajemen Akun**.
 >
 > 💡 **Staf Lupa Password di Jaringan Intranet (Offline)?**
-> Karena sistem intranet kantor tidak terhubung ke internet dan tidak menggunakan layanan email SMTP luar, tidak tersedia tautan *Lupa Password* via email di layar login. Jika staf operasional (Admin) lupa kata sandi, laporkan langsung kepada **Direktur**. Direktur dapat mereset kata sandi staf secara instan melalui menu **Master Data → Manajemen Akun** (lihat panduan di §4.4 atau skenario UAT §2.8).
+> Karena sistem intranet kantor tidak terhubung ke internet dan tidak menggunakan layanan email SMTP luar, tidak tersedia tautan *Lupa Password* via email di layar login. Jika staf operasional (Admin) lupa kata sandi, laporkan langsung kepada **Direktur**. Direktur dapat mereset kata sandi staf secara instan melalui menu **Manajemen Akun** (lihat panduan di §4.4 atau skenario UAT §2.8).
 
 ### 1.3 Apa bedanya Admin dan Direktur
 
@@ -72,9 +72,8 @@ Nota & Bukti
   ├── Unggah & Ekstraksi Nota  — potong & ekstrak nota tumpuk/satuan otomatis
   └── Arsip Nota               — pencarian & unduh ZIP seluruh bukti nota
 Laporan                        — laporan + ekspor Excel/PDF/CSV + bundel ZIP
-Master Data
-  ├── Mitra                    — Pemberi Kerja & Subkon/Vendor
-  └── Manajemen Akun           — akun pengguna (khusus Direktur)
+Mitra                         — Pemberi Kerja & Subkon/Vendor
+Manajemen Akun               — akun pengguna (khusus Direktur)
 Sistem
   ├── Status Sistem            — kesehatan database, queue, OCR, backup, disk
   ├── Backup Database          — buat & unduh cadangan database (.zip)
@@ -87,7 +86,7 @@ Sistem
 
 ### 3.1 Mengisi Data Mitra
 
-**Master Data → Mitra → Tambah**
+**Mitra → Tambah**
 
 Hanya **2 kategori** (keputusan perusahaan):
 
@@ -280,7 +279,7 @@ Saat bagian pajak meminta "tanggal sekian, bulan sekian":
 
 Dalam operasional intranet tanpa akses internet / server email luar, Direktur memiliki wewenang penuh untuk mereset kata sandi akun staf (Admin) yang lupa kata sandi langsung dari panel:
 
-1. Buka menu **Master Data → Manajemen Akun** (`/panel/users`).
+1. Buka menu **Manajemen Akun** (`/panel/users`).
 2. Temukan nama atau email staf yang bersangkutan pada daftar pengguna.
 3. Klik tombol ikon kunci (**Reset Password**) pada kolom aksi baris akun staf tersebut.
 4. Jendela dialog modal akan terbuka:
@@ -318,6 +317,8 @@ Dalam operasional intranet tanpa akses internet / server email luar, Direktur me
 | Tombol tidak muncul | Peran tidak berhak | Direktur tidak bisa input |
 | Halaman error | Lihat `storage/logs/laravel.log` | Hubungi pengembang |
 | Data terhapus tidak sengaja | Soft delete | Filter "Data Terhapus" → Pulihkan |
+| Halaman "Sedang Pemeliharaan" | Mode maintenance sedang aktif (sedang perbaikan) | Tunggu beberapa menit & muat ulang; tidak perlu tindakan |
+| Halaman "Sedang Pemeliharaan" muncul lama | Perbaikan sedang berjalan | Hubungi pengembang/operator server |
 
 ---
 
