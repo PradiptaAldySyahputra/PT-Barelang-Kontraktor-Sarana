@@ -143,7 +143,7 @@
         </li>
         <li class="flex items-center gap-1.5 text-gray-800 dark:text-white/90 font-medium">
           <svg class="stroke-current rtl:rotate-180 text-gray-500 dark:text-gray-400" width="14" height="14" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           <span data-nav-halaman class="truncate max-w-[200px] sm:max-w-xs md:max-w-md lg:max-w-none">{{ $pageTitle }}</span>
         </li>

@@ -42,7 +42,7 @@
                 <td class="angka px-4 py-3 text-gray-700 dark:text-gray-300">{{ $sesi['terakhir']->format('d M Y, H:i') }}</td>
                 <td class="px-4 py-3 text-right">
                   @if ($sesi['sendiri'])
-                    <span class="text-gray-500 dark:text-gray-400 dark:text-gray-500">sedang dipakai</span>
+                    <span class="text-gray-500 dark:text-gray-400">sedang dipakai</span>
                   @else
                     <form method="POST" action="{{ route('panel.users.sesi.putus', $sesi['id']) }}" class="inline">
                       @csrf

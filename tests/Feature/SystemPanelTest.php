@@ -166,8 +166,10 @@ class SystemPanelTest extends TestCase
             ->get('/panel/receipts')
             ->assertOk()
             ->assertSee('Uang Masuk')
-            // Nama berkas di arsip dibuat otomatis: "YYYY-MM-DD (n).ext".
-            ->assertSee('(1).pdf');
+            // Kolom Nama Berkas dihapus; berkas ditampilkan via tombol Lihat di Aksi.
+            // File uji tak ada di disk → baris menampilkan "Belum ada berkas" + tombol Ubah.
+            ->assertSee('Belum ada berkas')
+            ->assertSee('?asal=receipts');
     }
 
     public function test_arsip_nota_mendukung_filter_satu_tanggal(): void

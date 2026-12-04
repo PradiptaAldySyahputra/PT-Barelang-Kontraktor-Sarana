@@ -124,6 +124,7 @@ final class CashInTable extends Component
             'daftarMitra' => Mitra::query()->pemberiKerja()->orderBy('nama')->pluck('nama', 'id')->all(),
             'adaPenyaring' => $this->adaPenyaring(),
             'bolehUbah' => (bool) auth()->user()?->bolehInput(),
+            'trashCount' => UangMasuk::onlyTrashed()->count(),
         ]);
     }
 

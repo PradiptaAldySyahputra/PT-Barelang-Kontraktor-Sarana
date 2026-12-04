@@ -59,7 +59,7 @@
               <input id="tgl-{{ $kunci }}" type="date" name="tanggal_{{ $kunci }}"
                 value="{{ old('tanggal_'.$kunci, $data['tanggal']) }}"
                 class="mt-1.5 w-full rounded-[10px] border border-gray-300 px-3.5 py-2.5 text-sm text-gray-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200" />
-              <p class="mt-1.5 text-theme-xs text-gray-400 dark:text-gray-500">
+              <p class="mt-1.5 text-theme-xs text-gray-500 dark:text-gray-400">
                 Transaksi pada/ sebelum tanggal ini sudah termasuk saldo awal.
               </p>
 

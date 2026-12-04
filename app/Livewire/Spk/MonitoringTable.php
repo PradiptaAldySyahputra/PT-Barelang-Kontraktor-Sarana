@@ -254,7 +254,8 @@ final class MonitoringTable extends Component
                     $w->where('nomor_spk', 'like', $kata)
                         ->orWhere('nama_pekerjaan', 'like', $kata)
                         ->orWhere('lokasi', 'like', $kata)
-                        ->orWhereHas('mitra', fn (Builder $m) => $m->where('nama', 'like', $kata));
+                        ->orWhereHas('mitra', fn (Builder $m) => $m->where('nama', 'like', $kata))
+                        ->orWhereHas('subkon', fn (Builder $s) => $s->where('nama', 'like', $kata));
                 });
             })
             ->when($this->tanggal !== '', fn (Builder $q) => $q->whereDate('tanggal_spk', $this->tanggal))

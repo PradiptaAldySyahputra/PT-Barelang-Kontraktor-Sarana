@@ -76,7 +76,9 @@ final class CashInController
     {
         $this->pastikanBolehInput();
 
-        $kembali = route('panel.cash-in.index');
+        $kembali = $request->string('asal')->toString() === 'receipts'
+            ? route('panel.receipts')
+            : route('panel.cash-in.index');
 
         // View memakai $spkTerpilih untuk mode awal; pada halaman Ubah nilainya
         // berasal dari SPK yang sudah tersimpan di transaksi ini.
@@ -117,7 +119,7 @@ final class CashInController
 
         return redirect()
             ->route('panel.cash-in.index')
-            ->with('berhasil', 'Uang masuk dihapus. Data masih bisa dipulihkan lewat penyaring "Data Terhapus".');
+            ->with('berhasil', 'Uang masuk dihapus.');
     }
 
     public function restore(int $id): RedirectResponse

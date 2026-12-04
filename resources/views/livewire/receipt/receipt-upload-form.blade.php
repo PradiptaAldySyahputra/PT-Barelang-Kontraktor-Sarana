@@ -3,6 +3,9 @@
   $kelasLabel = 'mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300';
   $kelasError = 'mt-1.5 block text-theme-xs text-error-500 dark:text-error-400';
   $kelasKartu = 'overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] shadow-theme-xs';
+  // Kartu nota butuh overflow-visible agar dropdown pencarian SPK bisa menyembul keluar
+  // (overflow-hidden memotong popover sehingga opsi tak bisa dipilih).
+  $kelasKartuSpk = 'overflow-visible rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] shadow-theme-xs';
 @endphp
 
 <div class="space-y-5" @if ($sedangProses) wire:poll.2s="periksaHasilOcr" @endif>
@@ -158,7 +161,7 @@
 
       <div class="grid grid-cols-1 gap-5">
         @foreach ($daftarNota as $idx => $nota)
-          <div wire:key="nota-item-{{ $nota['id'] }}" class="{{ $kelasKartu }} p-5 sm:p-6" x-data="{ perbesar: false }">
+          <div wire:key="nota-item-{{ $nota['id'] }}" class="{{ $kelasKartuSpk }} p-5 sm:p-6" x-data="{ perbesar: false }">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="inline-flex items-center rounded-lg bg-gray-100 px-2.5 py-1 text-theme-xs font-semibold text-gray-800 dark:bg-gray-800 dark:text-gray-200">
@@ -216,21 +219,39 @@
                     <span class="mt-2 block text-theme-xs text-gray-500 dark:text-gray-400">
                       Bukti / potongan nota belum terlampir.
                     </span>
-                    <div class="flex flex-col gap-1" x-data="{ dipilih: {{ ($nota['berkas_nama'] ?? '') ? 'true' : 'false' }} }">
-                      <label class="mt-3 inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-3.5 text-theme-xs font-semibold text-gray-700 shadow-theme-xs transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
+                    <div wire:ignore class="flex w-full flex-col gap-2" x-data="{ dipilih: {{ ($nota['berkas_nama'] ?? '') ? 'true' : 'false' }}, previewUrl: '', isImage: true }">
+                      <template x-if="dipilih && previewUrl">
+                        <div class="w-full overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+                          <div class="flex items-center justify-between gap-2 border-b border-gray-100 px-2.5 py-1.5 dark:border-gray-800">
+                            <span class="truncate text-theme-xs font-medium text-gray-700 dark:text-gray-300" x-text="dipilih"></span>
+                            <span class="inline-flex shrink-0 items-center rounded bg-success-50 px-1.5 py-0.5 text-theme-xs font-semibold text-success-700 dark:bg-success-500/10 dark:text-success-400">
+                              Terunggah
+                            </span>
+                          </div>
+                          <img x-show="isImage" :src="previewUrl" alt="Bukti nota"
+                            class="max-h-64 w-full object-contain">
+                          <div x-show="!isImage" class="flex flex-col items-center gap-1 py-6">
+                            <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                            </svg>
+                            <span class="text-theme-xs text-gray-500 dark:text-gray-400">Berkas PDF siap disimpan</span>
+                          </div>
+                        </div>
+                      </template>
+                      <label class="mt-1 inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-3.5 text-theme-xs font-semibold text-gray-700 shadow-theme-xs transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
                         </svg>
                         <span x-text="dipilih ? 'Ganti Bukti' : 'Pilih Bukti Nota'"></span>
                         <input type="file" wire:model="daftarNota.{{ $idx }}.berkas" wire:change="catatNamaBerkas({{ $idx }})"
-                          x-on:change="dipilih = !!$event.target.files && $event.target.files.length > 0"
+                          x-on:change="const f = ($event.target.files || [])[0]; if (f) { dipilih = f.name; isImage = f.type.startsWith('image/'); const r = new FileReader(); r.onload = e => previewUrl = e.target.result; r.readAsDataURL(f); }"
                           accept=".pdf,image/*" class="sr-only">
                       </label>
-                      <p x-show="dipilih" x-cloak class="truncate px-1 text-theme-sm text-gray-500 dark:text-gray-400">{{ $nota['berkas_nama'] ?? 'Bukti terlampir' }}</p>
-                      @error('daftarNota.'.$idx.'.berkas')
-                        <p class="{{ $kelasError }}">{{ $message }}</p>
-                      @enderror
+                      <p x-show="dipilih && !previewUrl" x-cloak class="truncate px-1 text-theme-sm text-gray-500 dark:text-gray-400">{{ $nota['berkas_nama'] ?? 'Bukti terlampir' }}</p>
                     </div>
+                    @error('daftarNota.'.$idx.'.berkas')
+                      <p class="{{ $kelasError }}">{{ $message }}</p>
+                    @enderror
                   </div>
                 @endif
               </div>

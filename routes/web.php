@@ -210,7 +210,7 @@ $handlerNotaLihat = function (string $path) {
     $disk = Storage::disk('nota');
     // Hanya layani berkas di dalam akar direktori yang dikenal.
     $akar = explode('/', $bersih, 2)[0];
-    abort_unless(in_array($akar, ['uang_keluar', 'uang_masuk', 'spk', 'profil'], true), 404, 'Direktori tidak dikenali.');
+    abort_unless(in_array($akar, ['uang_keluar', 'uang_masuk', 'spk', 'profil', 'nota'], true), 404, 'Direktori tidak dikenali.');
     abort_unless($disk->exists($bersih), 404);
 
     return $disk->response($bersih);

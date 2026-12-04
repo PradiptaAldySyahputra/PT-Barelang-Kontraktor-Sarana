@@ -115,6 +115,12 @@ final class SystemController
 
         $path = $validated['path'];
 
+        // Keamanan: tolak path traversal dan hanya hapus berkas yang benar-benar
+        // dilampirkan ke transaksi ini (jangan hapus path sebarang di disk).
+        if (str_contains($path, '..') || ! in_array($path, (array) $model->bukti, true)) {
+            abort(422, 'Berkas tidak sah.');
+        }
+
         $bukti = collect((array) $model->bukti)
             ->filter(fn (string $p): bool => $p !== $path)
             ->values()

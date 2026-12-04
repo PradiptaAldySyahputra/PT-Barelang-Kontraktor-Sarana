@@ -134,6 +134,7 @@ final class CashOutTable extends Component
                 || $this->sumber !== ''
                 || $this->terhapus !== 'aktif',
             'bolehUbah' => (bool) auth()->user()?->bolehInput(),
+            'trashCount' => UangKeluar::onlyTrashed()->count(),
         ]);
     }
 

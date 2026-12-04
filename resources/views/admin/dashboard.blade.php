@@ -138,7 +138,7 @@
                     </svg>
                 </div>
                 <a href="{{ route('panel.cash-in.create', ['akun' => 'kas']) }}"
-                    class="text-[11px] font-semibold text-gray-400 hover:text-success-600 dark:text-gray-500 dark:hover:text-success-400 transition">
+                    class="text-[11px] font-semibold text-gray-500 hover:text-success-600 dark:text-gray-400 dark:hover:text-success-400 transition">
                     Sesuaikan &rarr;
                 </a>
             </div>
@@ -164,7 +164,7 @@
                     </svg>
                 </div>
                 <a href="{{ route('panel.cash-in.create', ['akun' => 'bank']) }}"
-                    class="text-[11px] font-semibold text-gray-400 hover:text-brand-600 dark:text-gray-500 dark:hover:text-brand-400 transition">
+                    class="text-[11px] font-semibold text-gray-500 hover:text-brand-600 dark:text-gray-400 dark:hover:text-brand-400 transition">
                     Sesuaikan &rarr;
                 </a>
             </div>
@@ -335,7 +335,7 @@
                 $selisihBulanIni = (float) $data['bulanIni']['masuk'] - (float) $data['bulanIni']['keluar'];
                 $isDefisit = $selisihBulanIni < 0;
             @endphp
-            <div class="mt-4 pt-3.5 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3 bg-gray-50/70 dark:bg-white/[0.02] p-3.5 rounded-xl border border-gray-200/60 dark:border-gray-800">
+            <div class="mt-4 pt-3.5 flex flex-wrap items-center justify-between gap-3 bg-gray-50/70 dark:bg-white/[0.02] p-3.5 rounded-xl border border-gray-200/60 dark:border-gray-800">
                 <div class="flex items-center gap-2.5">
                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $isDefisit ? 'bg-error-50 text-error-600 dark:bg-error-500/10 dark:text-error-400' : 'bg-success-50 text-success-700 dark:bg-success-500/10 dark:text-success-400' }}">
                         @if ($isDefisit)

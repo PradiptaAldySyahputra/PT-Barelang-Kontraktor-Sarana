@@ -16,6 +16,9 @@
   $kelasLabel = 'mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300';
   $kelasError = 'mt-1.5 block text-theme-xs text-error-500 dark:text-error-400';
   $kelasKartu = 'overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] shadow-theme-xs';
+  // Kartu Mode SPK butuh overflow-visible agar dropdown pencarian SPK bisa menyembul keluar
+  // (kartu overflow-hidden memotong popover sehingga opsi tak bisa dipilih).
+  $kelasKartuSpk = 'overflow-visible rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] shadow-theme-xs';
   $kelasKartuBody = 'space-y-5 p-5 sm:p-6';
   $kelasIkon = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300';
   $kelasJudul = 'text-lg font-semibold text-gray-800 dark:text-white/90';
@@ -121,7 +124,7 @@
     </section>
 
     {{-- Mode SPK --}}
-    <section class="{{ $kelasKartu }}" x-show="mode === 'spk'" x-cloak>
+    <section class="{{ $kelasKartuSpk }}" x-show="mode === 'spk'" x-cloak>
       <div class="{{ $kelasHeader }}">
         <span class="{{ $kelasIkon }}">
           <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
@@ -282,21 +285,44 @@
 
       <div class="{{ $kelasKartuBody }}">
         @if ($buktiLama !== [])
-          <ul class="divide-y divide-gray-100 dark:divide-gray-800">
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
             @foreach ($buktiLama as $path)
-              <li class="flex items-center justify-between gap-3 py-2.5">
-                <a href="{{ Nota::url($path) }}" target="_blank" rel="noopener"
-                  class="truncate text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">
-                  {{ basename($path) }}
+              @php
+                $namaBerkas = basename($path);
+                $ekstensi = strtolower(pathinfo($namaBerkas, PATHINFO_EXTENSION));
+                $gambar = in_array($ekstensi, ['jpg', 'jpeg', 'png', 'webp'], true);
+              @endphp
+              <div class="group relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-950/40">
+                <a href="{{ Nota::url($path) }}" target="_blank" rel="noopener" class="flex min-h-20 items-center justify-center p-2">
+                  @if ($gambar)
+                    <img src="{{ Nota::url($path) }}" alt="{{ $namaBerkas }}"
+                      class="max-h-20 w-full rounded-md object-contain">
+                  @else
+                    <div class="flex flex-col items-center gap-1 py-2 text-gray-400">
+                      <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                      </svg>
+                      <span class="text-[10px] uppercase tracking-wide">PDF</span>
+                    </div>
+                  @endif
                 </a>
-                <label class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
-                  <input type="checkbox" name="hapus_bukti[]" value="{{ $path }}"
-                    class="h-3.5 w-3.5 rounded border-gray-300 text-error-600 dark:text-error-400 focus:ring-error-500 dark:border-gray-700">
-                  Hapus
-                </label>
-              </li>
+                <div class="flex items-center justify-between gap-1 border-t border-gray-200 bg-white px-2 py-1.5 dark:border-gray-700 dark:bg-gray-900">
+                  <a href="{{ Nota::url($path) }}" target="_blank" rel="noopener"
+                    class="truncate text-theme-xs font-medium text-gray-700 hover:text-brand-600 hover:underline dark:text-gray-300 dark:hover:text-brand-400">
+                    {{ $namaBerkas }}
+                  </a>
+                  <button type="button"
+                    @click="window.dispatchEvent(new CustomEvent('bks-confirm', { detail: { title: 'Hapus Berkas', message: 'Hapus berkas nota ini? File asli akan dihapus dari penyimpanan.', confirmText: 'Ya, Hapus', isDanger: true, onConfirm: () => { const fd = new FormData(); fd.append('_token', document.querySelector('meta[name=csrf-token]').content); fd.append('jenis', 'Uang Masuk'); fd.append('id', '{{ $uangMasuk->id }}'); fd.append('path', '{{ $path }}'); fetch('{{ route('panel.receipts.hapus-berkas') }}', { method: 'POST', body: fd }).then(() => location.reload()); } } }))"
+                    class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gray-400 transition hover:bg-error-50 hover:text-error-600 dark:hover:bg-error-500/10"
+                    title="Hapus berkas">
+                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
             @endforeach
-          </ul>
+          </div>
         @endif
 
         <div>

@@ -42,7 +42,9 @@ final class CashOutController
     {
         $this->pastikanBolehInput();
 
-        $kembali = route('panel.cash-out.index');
+        $kembali = $request->string('asal')->toString() === 'receipts'
+            ? route('panel.receipts')
+            : route('panel.cash-out.index');
 
         return view('cash-out.edit', [
             'judul' => 'Ubah Uang Keluar',
@@ -60,7 +62,7 @@ final class CashOutController
 
         return redirect()
             ->route('panel.cash-out.index')
-            ->with('berhasil', 'Uang keluar dihapus. Data masih bisa dipulihkan lewat penyaring "Data Terhapus".');
+            ->with('berhasil', 'Uang keluar dihapus.');
     }
 
     public function restore(int $id): RedirectResponse

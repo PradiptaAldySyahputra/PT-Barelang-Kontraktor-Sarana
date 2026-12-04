@@ -41,7 +41,7 @@
       @if ($bolehUbah)
         <div class="inline-flex items-center overflow-hidden rounded-lg border border-gray-200 shadow-theme-xs dark:border-gray-700">
           <a href="{{ route('panel.spk.create') }}"
-            class="inline-flex items-center justify-center font-medium gap-2 bg-brand-500 px-4 py-2.5 text-sm text-white transition hover:bg-brand-600">
+            class="inline-flex items-center justify-center font-medium gap-2 bg-brand-600 px-4 py-2.5 text-sm text-white transition hover:bg-brand-700">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
@@ -120,7 +120,10 @@
         <p class="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">Ubah kata kunci atau penyaringnya.</p>
         @if ($adaPenyaring)
           <button type="button" wire:click="bersihkan"
-            class="mt-4 inline-flex h-9 items-center rounded-lg border border-gray-300 bg-white px-3 text-theme-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition">
+            class="mt-4 inline-flex h-9 items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 text-theme-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
             Reset Filter
           </button>
         @endif
@@ -130,7 +133,7 @@
       <table class="w-full text-theme-sm">
         <thead>
           <tr
-            class="border-b border-gray-100 bg-gray-100/70 text-theme-xs font-semibold uppercase tracking-wide text-gray-600 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-300">
+            class="border-b border-gray-100 bg-gray-100/70 text-theme-sm font-semibold uppercase tracking-wide text-gray-600 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-300">
             <th class="px-4 py-3 text-left font-medium">
               <button type="button" wire:click="urutkan('nomor_spk')"
                 class="inline-flex items-center gap-1 hover:text-gray-800 dark:hover:text-gray-200">
@@ -296,12 +299,19 @@
             </p>
             <div class="flex items-center gap-2">
               <a href="{{ route('panel.spk.show', $spk) }}"
-                class="inline-flex items-center rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-theme-xs font-semibold text-brand-600 dark:border-gray-700 dark:bg-gray-800 dark:text-brand-400">
+                class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-theme-xs font-semibold text-brand-600 dark:border-gray-700 dark:bg-gray-800 dark:text-brand-400">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                </svg>
                 Detail
               </a>
               @if ($bolehUbah)
                 <a href="{{ route('panel.spk.edit', ['spk' => $spk, 'asal' => 'list']) }}"
-                  class="inline-flex items-center rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-theme-xs font-semibold text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                  class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-theme-xs font-semibold text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                  <svg class="h-3.5 w-3.5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+                  </svg>
                   Ubah
                 </a>
               @endif
