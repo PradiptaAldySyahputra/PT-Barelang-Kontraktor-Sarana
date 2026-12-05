@@ -63,7 +63,7 @@ final class PartnerController
         $spkAktif = Spk::query()
             ->where(function ($q) use ($mitra) {
                 $q->where('mitra_id', $mitra->id)
-                  ->orWhere('subkon_id', $mitra->id);
+                    ->orWhere('subkon_id', $mitra->id);
             })
             ->with(['mitra:id,nama', 'subkon:id,nama'])
             ->latest('tanggal_spk')
