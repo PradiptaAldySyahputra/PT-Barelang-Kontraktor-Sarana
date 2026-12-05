@@ -52,13 +52,20 @@
       const key = groupIndex + '-' + itemIndex;
       return this.openSubmenus[key] || false;
     },
-    // Hover: buka submenu ini, tutup yang lain (tidak mengubah kunci klik).
+    // Hover: buka submenu ini setelah jeda singkat, tutup yang lain.
+    // Jeda (delay) mencegah menu terbuka tidak sengaja saat kursor melintasi
+    // menu berdekatan secara cepat (keluhan pengguna).
+    hoverTimer: null,
     hoverSubmenu(groupIndex, itemIndex) {
       const key = groupIndex + '-' + itemIndex;
-      this.openSubmenus = { [key]: true };
+      clearTimeout(this.hoverTimer);
+      this.hoverTimer = setTimeout(() => {
+        this.openSubmenus = { [key]: true };
+      }, 200);
     },
     // Mouse keluar: tutup kecuali submenu ini dikunci via klik.
     tutupSubmenu(groupIndex, itemIndex) {
+      clearTimeout(this.hoverTimer);
       const key = groupIndex + '-' + itemIndex;
       if (this.dikunci !== key) {
         this.openSubmenus[key] = false;

@@ -4,5 +4,8 @@
   memuat ulang halaman.
 --}}
 <x-layouts.app :judul="$judul" :keterangan="$keterangan">
+
+  @include('spk.partials.tabs-navigasi', ['aktif' => 'list'])
+
   <livewire:spk.spk-table />
 </x-layouts.app>

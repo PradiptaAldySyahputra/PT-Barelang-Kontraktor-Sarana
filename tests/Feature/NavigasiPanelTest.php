@@ -414,11 +414,54 @@ final class NavigasiPanelTest extends TestCase
         foreach (glob(resource_path('views').'/**/*.blade.php') ?: [] as $berkas) {
             $isi = (string) file_get_contents($berkas);
 
-            if (preg_match('/<x-layouts\.app\b[^>]*\bx-(?:data|on:[a-z]+)=/s', $isi) === 1) {
+            if (preg_match('/<x-layouts\\.app\b[^>]*\bx-(?:data|on:[a-z]+)=/s', $isi) === 1) {
                 $pelanggaran[] = str_replace(resource_path('views').'/', '', $berkas);
             }
         }
 
         $this->assertSame([], $pelanggaran, 'x-data/x-on tidak boleh dipasang pada <x-layouts.app>: atributnya tidak diteruskan ke DOM.');
+    }
+
+    public function test_list_spk_menampilkan_navigasi_cepat_monitoring(): void
+    {
+        $html = $this->html(route('panel.spk.index'), $this->admin);
+
+        $this->assertStringContainsString('Status Pekerjaan', $html);
+        $this->assertStringContainsString('Antrean Penagihan', $html);
+        $this->assertStringContainsString('Tagihan Selesai (Arsip Lunas)', $html);
+
+        $this->assertStringContainsString(route('panel.spk.monitoring', 'status'), $html);
+        $this->assertStringContainsString(route('panel.spk.monitoring', 'billing'), $html);
+        $this->assertStringContainsString(route('panel.spk.monitoring', 'completed'), $html);
+
+        // Konsistensi: List SPK memakai tab yang sama dengan monitoring, dan tab
+        // aktifnya adalah "List SPK".
+        $this->assertStringContainsString('List SPK', $html);
+        $this->assertStringContainsString(route('panel.spk.index'), $html);
+    }
+
+    public function test_monitoring_memakai_tab_list_spk_yang_konsisten(): void
+    {
+        foreach (['status', 'billing', 'completed'] as $mode) {
+            $html = $this->html(route('panel.spk.monitoring', $mode), $this->admin);
+
+            // Halaman monitoring juga harus memuat tab List SPK (navigasi balik).
+            $this->assertStringContainsString('List SPK', $html);
+            $this->assertStringContainsString(route('panel.spk.index'), $html);
+
+            // Tiga tab monitoring selalu hadir di ketiga halaman.
+            $this->assertStringContainsString('Status Pekerjaan', $html);
+            $this->assertStringContainsString('Antrean Penagihan', $html);
+            $this->assertStringContainsString('Tagihan Selesai (Arsip Lunas)', $html);
+        }
+    }
+
+    public function test_sidebar_hover_submenu_pakai_jeda_agar_tidak_terbuka_tidak_sengaja(): void
+    {
+        $isi = (string) file_get_contents(resource_path('views/layouts/sidebar.blade.php'));
+
+        $this->assertStringContainsString('hoverTimer', $isi);
+        $this->assertStringContainsString('setTimeout', $isi);
+        $this->assertStringContainsString('clearTimeout(this.hoverTimer)', $isi);
     }
 }
