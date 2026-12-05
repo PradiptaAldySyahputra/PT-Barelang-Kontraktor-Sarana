@@ -74,9 +74,19 @@ export default function () {
 - **Database:** indeks pada `spk.nomor_spk`, `uang_masuk.spk_id`, `uang_keluar.spk_id` harus ada; hindari `SELECT *` lebar di dashboard.
 - **Ekspor:** operasi IO besar — pertimbangkan async/queue bila p95 > 2s.
 
-## 6. Status Eksekusi
+### 6. Status Eksekusi
 - ✅ N+1 verified (3 query / 10 SPK).
-- ⏳ Load test k6 **belum dijalankan** (butuh staging + tool k6). Skenario di atas siap dipakai.
+- ✅ **Load test ringan baseline (2026-12-05, Python stdlib, server dev 8001):**
+  | Endpoint | RPS | p50ms | p95ms | Status | 5xx |
+  |---|---|---|---|---|---|
+  | `/panel/login` | 10,8 | 97,9 | 103,9 | 200 | 0 |
+  | `/panel/` | 3,9 | 219,9 | 413,0 | 200 | 0 |
+  | `/panel/spk` | 5,3 | 195,3 | 214,1 | 200 | 0 |
+  | `/panel/reports` | 5,3 | 196,7 | 203,9 | 200 | 0 |
+  | `/panel/cash-in` | 5,3 | 196,8 | 204,2 | 200 | 0 |
+  | `/panel/partners` | 5,3 | 197,5 | 208,7 | 200 | 0 |
+  - **0 error 5xx**; p95 ≈ 104–413 ms (di bawah target 500 ms). Catatan: angka ini baseline di *server dev* (artisan), bukan production; RPS rendah karena PHP dev single-process. Untuk angka produksi, jalankan k6 terhadap staging (skenario di atas).
+- ⏳ Load test penuh k6 **belum dijalankan** (butuh staging + tool k6). Skenario di atas siap dipakai.
 - ⏳ JMeter alternatif: setara, tidak disiapkan karena k6 sudah cukup.
 
 ---

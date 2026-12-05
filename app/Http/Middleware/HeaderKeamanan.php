@@ -24,10 +24,10 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Dipasang GLOBAL (web) - murah, tidak mengubah perilaku aplikasi.
  *
- * CATATAN: Content-Security-Policy TIDAK dipasang. Livewire + Alpine
- * memakai inline script/style (nilai awal komponen, `x-data`), dan ApexCharts
- * menyuntik style inline; CSP ketat akan membuat panel rusak total. Butuh
- * pengujian menyeluruh, jadi sengaja ditunda - jangan dipasang tanpa uji browser.
+ * CATATAN: Content-Security-Policy dipasang kompatibel dgn Livewire +
+ * Alpine + ApexCharts (izin inline script/style). Jangan diketatkan tanpa
+ * uji browser penuh — Livewire/Alpine butuh 'unsafe-inline' utk x-data
+ * dan nilai awal komponen, ApexCharts menyuntik style inline.
  */
 class HeaderKeamanan
 {
@@ -55,6 +55,27 @@ class HeaderKeamanan
         if (! $respons->headers->has('Permissions-Policy')) {
             $respons->headers->set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
         }
+
+        // CSP — kompatibel dgn Livewire + Alpine + ApexCharts.
+        // Livewire/Alpine memakai inline script (nilai awal komponen, x-data),
+        // ApexCharts menyuntik style inline, jadi 'unsafe-inline' sengaja
+        // diizinkan utk script & style; source lain diketatkan.
+        if (! $respons->headers->has('Content-Security-Policy')) {
+            $respons->headers->set('Content-Security-Policy',
+                "default-src 'self'; "
+                ."script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
+                ."style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                ."font-src 'self' https://fonts.gstatic.com; "
+                ."img-src 'self' data: blob:; "
+                ."connect-src 'self'; "
+                ."frame-ancestors 'self'; "
+                ."base-uri 'self'; "
+                ."form-action 'self'"
+            );
+        }
+
+        // Hapus X-Powered-By (PHP) — info disclosure server.
+        $respons->headers->remove('X-Powered-By');
 
         return $respons;
     }

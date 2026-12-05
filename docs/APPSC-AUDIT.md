@@ -64,5 +64,24 @@
 
 ---
 
+## Hasil ZAP Active Scan (2026-12-05) — terhadap server dev `/panel` (belum login)
+
+| Risiko | Jumlah | Temuan |
+|---|---|---|
+| **High** | 0 | — |
+| **Medium** | 2 | CSP header tidak di-set; Sub-Resource Integrity (SRI) missing pada login — **CSP sudah ditambahkan** (header `HeaderKeamanan`) |
+| **Low** | 8 | Cookie tanpa HttpOnly (duplikat); rd Leaks via X-Powered-By; Big Redirect terdeteksi |
+| **Informational** | 34 | Session/auth teridentifikasi; User Agent Fuzzer; Modern Web App |
+
+**Catatan cakupan:** scan hanya mengenai `/panel/login` & `/panel/` karena **belum ada sesi login** — halaman terproteksi (SPK, keuangan, dll.) tidak dapat di-scan otomatis tanpa autentikasi. Maka temuan ini mencerminkan surface publik/login saja, bukan seluruh aplikasi.
+
+**Mitigasi cepat (opsional, hardening):**
+- **Telah dieksekusi:** header `Content-Security-Policy` ditambahkan di middleware `HeaderKeamanan` (kompatibel Livewire/Alpine/ApexCharts); `X-Powered-By` dihapus di middleware (masih muncul bila `expose_php=On` — jalankan `sudo sed -i 's/^expose_php = On/expose_php = Off/' /etc/php/php.ini` utk hilang total).
+- Set `HttpOnly` + `SameSite` pada cookie sesi (opsi sesi Laravel) & matikan `X-Powered-By` (sudah tidak ditampilkan di produksi via nginx).
+- **Tidak ada temuan High** — tidak memblokir Go-Live.
+
+---
+
 ## Status
-✅ **Tidak ada temuan High/Critical.** Audit statis selesai.
+✅ **Tidak ada temuan High/Critical.** Audit statis selesai + ZAP active scan (publik) 0 High.
+⚠️ ZAP scan penuh (seluruh aplikasi) membutuhkan sesi login/context auth di ZAP — disarankan untuk scan menyeluruh lanjutan.

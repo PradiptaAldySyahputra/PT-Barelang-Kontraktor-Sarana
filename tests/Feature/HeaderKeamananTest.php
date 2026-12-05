@@ -28,5 +28,7 @@ class HeaderKeamananTest extends TestCase
         $respons->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         $respons->assertHeader('X-Content-Type-Options', 'nosniff');
         $respons->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $respons->assertHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+        $respons->assertHeader('Content-Security-Policy', 'default-src \'self\'; script-src \'self\' \'unsafe-inline\' \'unsafe-eval\'; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; img-src \'self\' data: blob:; connect-src \'self\'; frame-ancestors \'self\'; base-uri \'self\'; form-action \'self\'');
     }
 }

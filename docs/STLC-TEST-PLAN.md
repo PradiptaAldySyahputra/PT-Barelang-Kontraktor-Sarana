@@ -440,6 +440,28 @@ Perbaikan: N bug ditutup; M open (Deferred)
 Keputusan: [ ] Go  [ ] No-Go
 ```
 
+### Hasil coverage nyata (2026-12-05, PCOV)
+- **Coverage total: 78,7–78,9%** (statement coverage, `php artisan test --coverage`).
+- **100%:** Enums (semua), UangMasuk, UangKeluar, SaldoAwal, SaldoKas, BukuKasBank, DashboardSummary, LaporanData (99,2%), Providers/AppServiceProvider, Http/Middleware/HeaderKeamanan.
+- **Perlu perhatian (<75%):**
+  | Entitas | Coverage |
+  |---|---|
+  | `Http/Controllers/System/SystemController` (backup/restore/impor) | 41,0% |
+  | `Jobs/EkstrakNotaOcr` | 42,1% |
+  | `Services/PembacaNota` | 46,5% |
+  | `Helpers/MenuHelper` | 50,0% |
+  | `Models/Pengguna` | 57,1% |
+  | `Support/StatusSistem` | 60,4% |
+  | `Support/TandaTangan` | 65,4% |
+  | `Livewire/CashOut/CashOutForm` | 68,2% |
+  | `Support/AntreanOcr` | 70,0% |
+  | `Support/Nota` | 71,4% |
+  | `Console/Commands/RestoreDatabase` | 73,6% |
+  | `Livewire/Spk/MonitoringTable` | 74,3% |
+  | `Console/Commands/CekKesiapanServer` | 74,8% |
+  | `Livewire/Receipt/ReceiptUploadForm` | 74,9% |
+- **Tidak ada entitas 0%** (semua modul tersentuh minimal satu tes).
+
 ### 9.2 Keputusan Go/No-Go
 - **Go** bila: suite hijau, 0 High/Critical terbuka, coverage ≥ target, smoke produksi lulus.
 - **No-Go** bila: ada Critical/High terbuka atau regression suite tidak hijau.
