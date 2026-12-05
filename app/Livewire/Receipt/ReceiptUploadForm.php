@@ -324,6 +324,14 @@ final class ReceiptUploadForm extends Component
             return;
         }
 
+        $maksNota = (int) config('filesystems.nota_maks_jumlah_nota', 100);
+        if (count($this->daftarNota) > $maksNota) {
+            $this->addError('berkasNota', "Jumlah nota melebihi batas {$maksNota} per pengiriman. Saring atau bagi menjadi beberapa pengiriman.");
+            $this->sedangMenyimpan = false;
+
+            return;
+        }
+
         $this->sedangMenyimpan = true;
 
         // Angka bertitik ("1.500.000") dinormalisasi dulu supaya lolos `numeric`.

@@ -304,4 +304,26 @@ class ReceiptUploadTest extends TestCase
         $this->assertSame(0, UangKeluar::query()->count());
         $this->assertSame([], Storage::disk('nota')->allFiles(), 'Berkas tidak boleh tersimpan saat validasi gagal.');
     }
+
+    public function test_simpan_ditolak_saat_jumlah_nota_melebihi_batas_config(): void
+    {
+        // Batas dibuat kecil khusus uji ini (O-4 / MASTER-PLAN).
+        config(['filesystems.nota_maks_jumlah_nota' => 2]);
+
+        $komponen = Livewire::actingAs($this->admin())
+            ->test(ReceiptUploadForm::class)
+            ->call('tambahNotaManual')
+            ->call('tambahNotaManual')
+            ->call('tambahNotaManual');
+
+        $komponen->set('daftarNota.0.tanggal', now()->toDateString());
+        $komponen->set('daftarNota.0.nominal', 10000);
+        $komponen->set('daftarNota.0.akun', AkunKas::Kas->value);
+        $komponen->set('daftarNota.0.kategori', KategoriPengeluaran::Material->value);
+
+        $komponen->call('simpanSemua')
+            ->assertHasErrors(['berkasNota']);
+
+        $this->assertDatabaseCount('uang_keluar', 0);
+    }
 }

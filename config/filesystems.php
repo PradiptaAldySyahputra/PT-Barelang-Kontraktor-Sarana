@@ -18,6 +18,11 @@ return [
     // Batas unggah nota (KB). Dibaca lewat config() agar tetap jalan setelah config:cache.
     'nota_maks_ukuran_kb' => (int) env('NOTA_MAKS_UKURAN_KB', 25600),
 
+    // Batas jumlah nota (kartu isian) per pengiriman sekaligus. Tanpa batas,
+    // berkas tumpuk/sesi panjang bisa membludak jumlah baris yang disimpan
+    // sekaligus dan memperlambat arsip (O-4 / MASTER-PLAN).
+    'nota_maks_jumlah_nota' => (int) env('NOTA_MAKS_JUMLAH_NOTA', 100),
+
     // Batas unduhan Arsip Nota (.zip). Tanpa batas, satu klik bisa membungkus
     // ribuan berkas (1,3 GB di data uji) dan menahan proses lama.
     'arsip_zip_maks_berkas' => (int) env('ARSIP_ZIP_MAKS_BERKAS', 1000),
