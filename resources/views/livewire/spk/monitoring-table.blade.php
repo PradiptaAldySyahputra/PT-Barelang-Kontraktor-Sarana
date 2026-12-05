@@ -465,7 +465,7 @@
 
       <div class="mt-4 space-y-2">
         @foreach ($opsiStatusCepat as $nilai => $label)
-          <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 px-4 py-3 transition hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800">
+          <label wire:key="status-cepat-{{ $nilai }}" class="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 px-4 py-3 transition hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800">
             <input type="radio" name="status_cepat" value="{{ $nilai }}"
               x-model="statusPilih" class="h-4 w-4 text-brand-600 focus:ring-brand-500">
             <span class="text-theme-sm font-medium text-gray-800 dark:text-gray-200">{{ $label }}</span>
@@ -507,7 +507,7 @@
           @php
             $isDibayar = $nilai === \App\Enums\StatusTagihan::Dibayar->value;
           @endphp
-          <label class="flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition {{ $isDibayar ? 'border-gray-200 dark:border-gray-700' : 'border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800' }}">
+          <label wire:key="tagihan-cepat-{{ $nilai }}" class="flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition {{ $isDibayar ? 'border-gray-200 dark:border-gray-700' : 'border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800' }}">
             <input type="radio" name="tagihan_cepat" value="{{ $nilai }}"
               x-model="tagihanPilih"
               class="h-4 w-4 text-brand-600 focus:ring-brand-500"

@@ -78,6 +78,8 @@ final class CashOutForm extends Component
 
     public function tambahBaris(): void
     {
+        abort_unless((bool) auth()->user()?->bolehInput(), 403);
+
         if (count($this->baris) >= self::MAKS_BARIS) {
             return;
         }
@@ -97,6 +99,8 @@ final class CashOutForm extends Component
 
     public function hapusBaris(string $kunci): void
     {
+        abort_unless((bool) auth()->user()?->bolehInput(), 403);
+
         unset($this->baris[$kunci], $this->unggahan[$kunci], $this->pesanOcr[$kunci]);
 
         if ($this->baris === []) {
@@ -106,6 +110,8 @@ final class CashOutForm extends Component
 
     public function hapusBukti(string $kunci, string $path): void
     {
+        abort_unless((bool) auth()->user()?->bolehInput(), 403);
+
         $this->baris[$kunci]['bukti'] = array_values(
             array_diff($this->baris[$kunci]['bukti'] ?? [], [$path]),
         );
@@ -260,20 +266,29 @@ final class CashOutForm extends Component
             throw $e;
         }
 
-        $tersimpan = DB::transaction(function (): int {
+        // Simpan berkas bukti ke disk SEBELUM transaksi DB.
+        // Sebelumnya disimpan di dalam transaksi → bila DB rollback di tengah
+        // loop (baris pertama gagal), berkas yang sudah tersimpan tertinggal
+        // yatim di disk (pola sama dgn ReceiptUploadForm).
+        $buktiPerBaris = [];
+        foreach ($this->baris as $kunci => $r) {
+            $bukti = $r['bukti'] ?? [];
+
+            foreach ($this->unggahan[$kunci] ?? [] as $file) {
+                $path = app(PenyimpanBerkas::class)->simpanKe($file, 'uang_keluar', 'nota');
+
+                if ($path !== null) {
+                    $bukti[] = $path;
+                }
+            }
+
+            $buktiPerBaris[$kunci] = array_values(array_unique($bukti));
+        }
+
+        $tersimpan = DB::transaction(function () use ($buktiPerBaris): int {
             $jumlahBaris = 0;
 
             foreach ($this->baris as $kunci => $r) {
-                $bukti = $r['bukti'] ?? [];
-
-                foreach ($this->unggahan[$kunci] ?? [] as $file) {
-                    $path = app(PenyimpanBerkas::class)->simpanKe($file, 'uang_keluar', 'nota');
-
-                    if ($path !== null) {
-                        $bukti[] = $path;
-                    }
-                }
-
                 $atribut = [
                     'tanggal' => $r['tanggal'],
                     'akun' => $r['akun'],
@@ -283,7 +298,7 @@ final class CashOutForm extends Component
                     'penerima' => $r['penerima'] ?: null,
                     'spk_id' => $r['spk_id'] ?: null,
                     'keterangan' => $r['keterangan'] ?: null,
-                    'bukti' => $bukti,
+                    'bukti' => $buktiPerBaris[$kunci] ?? [],
                 ];
 
                 if ($this->recordId !== null && $jumlahBaris === 0) {

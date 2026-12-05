@@ -133,7 +133,7 @@
             @enderror
           </div>
 
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid gap-4 lg:grid-cols-2">
             <div>
               <label for="tanggal_spk" class="{{ $kelasLabel }}">Tanggal SPK</label>
               <input id="tanggal_spk" name="tanggal_spk" type="date"
@@ -156,7 +156,7 @@
             </div>
           </div>
 
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid gap-4 lg:grid-cols-2">
             <div>
               <label for="nilai_spk" class="{{ $kelasLabel }}">Nilai SPK (Rp) <span class="text-error-600 dark:text-error-400">*</span></label>
               <div class="mt-1.5 flex items-center gap-2">
@@ -213,7 +213,7 @@
             @enderror
           </div>
 
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid gap-4 lg:grid-cols-2">
             <div>
               <label for="lokasi" class="{{ $kelasLabel }}">Lokasi</label>
               <input id="lokasi" name="lokasi" type="text" maxlength="255"
@@ -297,7 +297,7 @@
           @php $antarTerkini = collect($riwayatAntar)->last() ?? []; @endphp
 
           <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-4 lg:grid-cols-2">
               <div>
                 <label class="{{ $kelasLabel }}">Tanggal</label>
                 <input type="date" name="pengantaran[0][tanggal]"

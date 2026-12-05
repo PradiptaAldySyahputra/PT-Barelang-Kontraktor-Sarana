@@ -278,4 +278,30 @@ class ReceiptUploadTest extends TestCase
             ->count();
         $this->assertSame(1, $banyakMaster, 'Berangkat master tidak boleh tersimpan di lebih dari satu transaksi.');
     }
+
+    public function test_berkas_bukti_tidak_teronggok_di_disk_saat_validasi_gagal(): void
+    {
+        Storage::fake('nota');
+
+        $admin = $this->admin();
+        $berkas = UploadedFile::fake()->image('bukti-gagal.jpg');
+
+        $komponen = Livewire::actingAs($admin)
+            ->test(ReceiptUploadForm::class)
+            ->call('tambahNotaManual')
+            // Tanggal masa depan → seharusnya ditolak validasi.
+            ->set('daftarNota.0.tanggal', now()->addDays(2)->toDateString())
+            ->set('daftarNota.0.nominal', 100000)
+            ->set('daftarNota.0.akun', AkunKas::Kas->value)
+            ->set('daftarNota.0.kategori', KategoriPengeluaran::Material->value)
+            ->set('daftarNota.0.berkas', $berkas)
+            ->call('catatNamaBerkas', 0);
+
+        $komponen->call('simpanSemua')->assertHasErrors(['daftarNota.0.tanggal']);
+
+        // Tidak ada transaksi yang tersimpan, jadi tidak boleh ada berkas yatim
+        // yang tertinggal di disk (cleanup pada jalur error).
+        $this->assertSame(0, UangKeluar::query()->count());
+        $this->assertSame([], Storage::disk('nota')->allFiles(), 'Berkas tidak boleh tersimpan saat validasi gagal.');
+    }
 }

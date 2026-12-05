@@ -93,6 +93,12 @@ final class UserTable extends Component
     {
         abort_unless(auth()->user()?->isDirektur() === true, 403);
 
+        // `?urut=` datang dari URL → validasi ulang agar kolom asing tidak
+        // masuk ke orderBy() dan memicu 500.
+        if (! in_array($this->urut, self::URUT_SAH, true)) {
+            $this->urut = 'nama';
+        }
+
         $kueri = $this->kueri();
 
         return view('livewire.user.user-table', [

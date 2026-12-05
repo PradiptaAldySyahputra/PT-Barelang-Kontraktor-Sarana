@@ -103,8 +103,9 @@
     </div>
 
     <!-- Application Menu (mobile) and Right Side Actions (desktop) -->
-    <div :class="isApplicationMenuOpen ? 'flex' : 'hidden'"
-      class="items-center justify-between w-full gap-4 px-5 py-4 bg-white dark:bg-gray-900 xl:flex shadow-theme-md xl:justify-end xl:px-0 xl:shadow-none">
+    <div x-show="isApplicationMenuOpen || window.matchMedia('(min-width: 1280px)').matches"
+      x-cloak
+      class="flex items-center justify-between w-full gap-4 px-5 py-4 bg-white dark:bg-gray-900 xl:flex shadow-theme-md xl:justify-end xl:px-0 xl:shadow-none">
       <div class="flex items-center gap-3 sm:gap-3.5">
         <!-- Theme Toggle Button -->
         <button

@@ -257,7 +257,7 @@
               </div>
 
               {{-- Isian Data Form Nota --}}
-              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
+              <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:col-span-7">
                 <div>
                   <label class="{{ $kelasLabel }}">
                     Nominal Rupiah (Rp) <span class="text-error-600 dark:text-error-400">*</span>

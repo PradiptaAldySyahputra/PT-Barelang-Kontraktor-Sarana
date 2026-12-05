@@ -108,6 +108,12 @@ final class SpkTable extends Component
 
     public function render(): View
     {
+        // `?urut=` datang dari URL → validasi ulang agar kolom asing (mis.
+        // `?urut=id;drop`) tidak masuk ke orderBy() dan memicu 500.
+        if (! in_array($this->urut, self::URUT_SAH, true)) {
+            $this->urut = 'tanggal_spk';
+        }
+
         $kueri = $this->kueri();
 
         return view('livewire.spk.spk-table', [

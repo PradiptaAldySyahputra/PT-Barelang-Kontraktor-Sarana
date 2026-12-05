@@ -33,7 +33,7 @@
           </p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 p-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 p-5">
           @foreach ($saldo as $kunci => $data)
             <div class="rounded-2xl border border-gray-200 p-5 dark:border-gray-800">
               <div class="flex items-center justify-between">

@@ -165,6 +165,12 @@ final class MonitoringTable extends Component
 
     public function render(): View
     {
+        // `?urut=` datang dari URL → validasi ulang agar kolom asing tidak
+        // masuk ke orderBy() dan memicu 500.
+        if (! in_array($this->urut, self::URUT_SAH, true)) {
+            $this->urut = 'tanggal_akhir';
+        }
+
         $kueri = $this->kueri();
 
         return view('livewire.spk.monitoring-table', [

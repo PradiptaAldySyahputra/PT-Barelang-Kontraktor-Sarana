@@ -46,6 +46,7 @@
         @foreach ($daftarTab as $kunci => $label)
           @php $aktif = $tab === $kunci; @endphp
           <button type="button" role="tab" aria-selected="{{ $aktif ? 'true' : 'false' }}"
+            wire:key="tab-{{ $kunci }}"
             wire:click="pilihTab('{{ $kunci }}')"
             class="inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-theme-xs font-semibold transition-colors {{ $aktif ? 'bg-brand-500 text-white shadow-theme-xs' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700' }}">
             <span>{{ $label }}</span>

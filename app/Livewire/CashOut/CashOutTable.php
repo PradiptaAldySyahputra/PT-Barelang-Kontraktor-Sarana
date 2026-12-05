@@ -108,6 +108,12 @@ final class CashOutTable extends Component
 
     public function render(): View
     {
+        // `?urut=` datang dari URL → validasi ulang agar kolom asing tidak
+        // masuk ke orderBy() dan memicu 500.
+        if (! in_array($this->urut, self::URUT_SAH, true)) {
+            $this->urut = 'tanggal';
+        }
+
         $kueri = $this->kueri();
 
         return view('livewire.cash-out.cash-out-table', [

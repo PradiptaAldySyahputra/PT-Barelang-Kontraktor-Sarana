@@ -6,11 +6,16 @@
   // Status aktif dihitung di server: sorotan sidebar sudah benar sejak HTML pertama
   // (tidak menunggu Alpine) dan bisa diuji tanpa browser.
   $aktifMenu = [];
+  $aktifKey = null;
   foreach ($menuGroups as $groupIndex => $menuGroup) {
     foreach ($menuGroup['items'] as $itemIndex => $item) {
-      $aktifMenu[$groupIndex.'-'.$itemIndex] = isset($item['subItems'])
+      $kunci = $groupIndex.'-'.$itemIndex;
+      $aktifMenu[$kunci] = isset($item['subItems'])
         ? MenuHelper::isGroupActive($item)
         : MenuHelper::isActive($item['path']);
+      if (isset($item['subItems']) && $aktifMenu[$kunci]) {
+        $aktifKey = $kunci;
+      }
     }
   }
 @endphp
@@ -29,6 +34,8 @@
         @endforeach
       @endforeach
     },
+    // Kunci klik: saat tidak null, submenu ini tetap terbuka meski mouse keluar.
+    dikunci: {{ $aktifKey ? "'".e($aktifKey)."'" : 'null' }},
     toggleSubmenu(groupIndex, itemIndex) {
       const key = groupIndex + '-' + itemIndex;
       const newState = !this.openSubmenus[key];
@@ -38,10 +45,24 @@
       }
 
       this.openSubmenus[key] = newState;
+      // Klik = kunci (dikunci): submenu tetap terbuka saat mouse keluar.
+      this.dikunci = newState ? key : null;
     },
     isSubmenuOpen(groupIndex, itemIndex) {
       const key = groupIndex + '-' + itemIndex;
       return this.openSubmenus[key] || false;
+    },
+    // Hover: buka submenu ini, tutup yang lain (tidak mengubah kunci klik).
+    hoverSubmenu(groupIndex, itemIndex) {
+      const key = groupIndex + '-' + itemIndex;
+      this.openSubmenus = { [key]: true };
+    },
+    // Mouse keluar: tutup kecuali submenu ini dikunci via klik.
+    tutupSubmenu(groupIndex, itemIndex) {
+      const key = groupIndex + '-' + itemIndex;
+      if (this.dikunci !== key) {
+        this.openSubmenus[key] = false;
+      }
     }
   }"
   :class="{
@@ -95,7 +116,10 @@
                 @php
                   $aktif = $aktifMenu[$groupIndex.'-'.$itemIndex] ?? false;
                 @endphp
-                <li>
+                <li @if (isset($item['subItems']))
+                  @mouseenter="hoverSubmenu({{ $groupIndex }}, {{ $itemIndex }})"
+                  @mouseleave="tutupSubmenu({{ $groupIndex }}, {{ $itemIndex }})"
+                  @endif>
                   @if (isset($item['subItems']))
                     <!-- Dropdown Menu Item -->
                     <button @click="toggleSubmenu({{ $groupIndex }}, {{ $itemIndex }})"

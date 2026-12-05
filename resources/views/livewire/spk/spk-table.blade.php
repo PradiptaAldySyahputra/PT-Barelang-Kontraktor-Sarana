@@ -335,5 +335,4 @@
     @endif
   </div>
 
-  </div>
 </div>

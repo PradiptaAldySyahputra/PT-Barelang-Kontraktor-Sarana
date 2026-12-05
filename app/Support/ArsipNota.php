@@ -283,37 +283,56 @@ final class ArsipNota
 
         $disk = Storage::disk('nota');
         $terisi = false;
+        $tertutup = false;
+        $pertahankan = false;
 
-        foreach ($ada as $b) {
-            // Simpan dalam sub-folder per tanggal agar rapi.
-            $namaDalamZip = $b['tanggal']->format('Y-m-d').'/'.$b['nama'];
+        try {
+            foreach ($ada as $b) {
+                // Simpan dalam sub-folder per tanggal agar rapi.
+                $namaDalamZip = $b['tanggal']->format('Y-m-d').'/'.$b['nama'];
 
-            try {
-                $absolut = $disk->path($b['path']);
+                try {
+                    $absolut = $disk->path($b['path']);
 
-                if (! is_file($absolut)) {
-                    continue;
+                    if (! is_file($absolut)) {
+                        continue;
+                    }
+
+                    // addFile() men-stream dari disk - tidak memuat isi ke memori.
+                    $zip->addFile($absolut, $namaDalamZip);
+                    $terisi = true;
+                } catch (\Throwable $e) {
+                    // Berkas bisa terhapus di tengah jalan - lewati, jangan gagalkan
+                    // seluruh ZIP hanya karena satu berkas hilang.
+                    report($e);
+                }
+            }
+
+            $zip->close();
+            $tertutup = true;
+
+            // Tidak ada berkas yang benar-benar masuk → jangan kirim ZIP kosong.
+            if (! $terisi) {
+                return null;
+            }
+
+            $pertahankan = true;
+
+            return $zipPath;
+        } finally {
+            // Pastikan berkas ZIP sementara selalu dibersihkan walau ada exception
+            // di tengah loop/penutupan (kalau tidak, sampah /tmp menumpuk).
+            if (! $pertahankan) {
+                if (! $tertutup) {
+                    try {
+                        $zip->close();
+                    } catch (\Throwable) {
+                        // abaikan — kita tetap hapus berkasnya
+                    }
                 }
 
-                // addFile() men-stream dari disk - tidak memuat isi ke memori.
-                $zip->addFile($absolut, $namaDalamZip);
-                $terisi = true;
-            } catch (\Throwable $e) {
-                // Berkas bisa terhapus di tengah jalan - lewati, jangan gagalkan
-                // seluruh ZIP hanya karena satu berkas hilang.
-                report($e);
+                @unlink($zipPath);
             }
         }
-
-        $zip->close();
-
-        // Tidak ada berkas yang benar-benar masuk → jangan kirim ZIP kosong.
-        if (! $terisi) {
-            @unlink($zipPath);
-
-            return null;
-        }
-
-        return $zipPath;
     }
 }

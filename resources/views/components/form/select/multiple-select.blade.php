@@ -64,7 +64,7 @@
     </div>
 
     <!-- Dropdown Options List -->
-    <div x-show="open"
+    <div x-show="open" x-cloak
       class="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
       style="max-height: 16rem">
       <div class="overflow-y-auto" style="max-height: 16rem">

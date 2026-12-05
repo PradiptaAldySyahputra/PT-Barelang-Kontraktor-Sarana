@@ -175,6 +175,8 @@ final class ReceiptUploadForm extends Component
      */
     public function periksaHasilOcr(): void
     {
+        abort_unless((bool) auth()->user()?->bolehInput(), 403);
+
         if (! $this->kunciOcr) {
             return;
         }
@@ -282,6 +284,8 @@ final class ReceiptUploadForm extends Component
 
     public function hapusBaris(int $index): void
     {
+        abort_unless((bool) auth()->user()?->bolehInput(), 403);
+
         if (isset($this->daftarNota[$index])) {
             unset($this->daftarNota[$index]);
             $this->daftarNota = array_values($this->daftarNota);
@@ -290,12 +294,16 @@ final class ReceiptUploadForm extends Component
 
     public function tambahNotaManual(): void
     {
+        abort_unless((bool) auth()->user()?->bolehInput(), 403);
+
         $ke = count($this->daftarNota) + 1;
         $this->tambahBarisSatu($ke, null, null, null, null, 'Nota '.$ke);
     }
 
     public function catatNamaBerkas(int $index): void
     {
+        abort_unless((bool) auth()->user()?->bolehInput(), 403);
+
         $berkas = $this->daftarNota[$index]['berkas'] ?? null;
         $this->daftarNota[$index]['berkas_nama'] = $berkas ? $berkas->getClientOriginalName() : null;
     }
@@ -319,15 +327,8 @@ final class ReceiptUploadForm extends Component
         $this->sedangMenyimpan = true;
 
         // Angka bertitik ("1.500.000") dinormalisasi dulu supaya lolos `numeric`.
-        // Berkas bukti per kartu manual juga disimpan sebagai lampiran sekarang.
         foreach ($this->daftarNota as $i => $n) {
             $this->daftarNota[$i]['nominal'] = Format::bersihkanUang($n['nominal'] ?? '');
-
-            $berkas = $n['berkas'] ?? null;
-            if ($berkas && ! $this->daftarNota[$i]['potongan_path']) {
-                $this->daftarNota[$i]['potongan_path'] = app(PenyimpanBerkas::class)
-                    ->simpanKe($berkas, 'nota', 'nota');
-            }
         }
 
         try {
@@ -415,6 +416,17 @@ final class ReceiptUploadForm extends Component
             }
         }
 
+        // Simpan berkas bukti per kartu manual HANYA setelah semua validasi lolos.
+        // Sebelumnya disimpan sebelum validasi → berkas yatim tertinggal di disk
+        // saat validasi menolak kiriman (cleanup pada jalur error).
+        foreach ($this->daftarNota as $i => $n) {
+            $berkas = $n['berkas'] ?? null;
+            if ($berkas && ! ($this->daftarNota[$i]['potongan_path'] ?? null)) {
+                $this->daftarNota[$i]['potongan_path'] = app(PenyimpanBerkas::class)
+                    ->simpanKe($berkas, 'nota', 'nota');
+            }
+        }
+
         $berkasLampiran = $this->berkasTersimpanPath ? [$this->berkasTersimpanPath] : [];
 
         // Simpan setiap nota sebagai transaksi kas riil (Uang Keluar atau Uang Masuk)
@@ -496,6 +508,8 @@ final class ReceiptUploadForm extends Component
 
     public function bersihkanDraf(): void
     {
+        abort_unless((bool) auth()->user()?->bolehInput(), 403);
+
         $this->daftarNota = [];
         $this->berkasNota = null;
         $this->berkasTersimpanPath = null;

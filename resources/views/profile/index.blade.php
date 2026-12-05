@@ -287,7 +287,7 @@
             {{-- Informasi Pribadi --}}
             <div class="space-y-4">
               <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Informasi Pribadi</h3>
-              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <div>
                   <label for="nama" class="{{ $kelasLabel }}">Nama Lengkap</label>
                   <input id="nama" name="nama" type="text" required maxlength="200"

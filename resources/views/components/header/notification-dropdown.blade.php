@@ -169,7 +169,7 @@
 
       {{-- Tombol Aksi Massal: Terstruktur di Baris Khusus Rapi --}}
       <div class="mt-3 flex items-center justify-between border-t border-gray-100 pt-2.5 dark:border-gray-800">
-        <span class="text-theme-sm font-medium text-gray-400 dark:text-gray-500">
+        <span class="text-theme-sm font-medium text-gray-500 dark:text-gray-400">
           <span x-text="hitungSisa"></span> dari <span x-text="allNotifs.length"></span> notifikasi belum dibaca
         </span>
 
